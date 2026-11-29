@@ -2,7 +2,7 @@
 
 One place to see where the build stands. Task checkboxes live in the task files. This file holds the milestones, blockers, checkpoint results, real transactions and the daily log.
 
-Last updated: 26 November 2026
+Last updated: 29 November 2026
 
 ## How to update
 
@@ -45,7 +45,7 @@ Refresh with the command above.
 | Area | Owner | Total | Done | In progress |
 |---|---|---|---|---|
 | Smart contracts | Wangsit | 30 | 9 | 16 |
-| Backend | Dharu | 65 | 24 | 12 |
+| Backend | Dharu | 69 | 47 | 22 |
 | Frontend | Nabil | 29 | 6 | 20 |
 | Shared tasks | All three | 16 | 1 | 6 |
 | Integration checkpoints | All three | 7 | 0 | 0 |
@@ -311,6 +311,7 @@ One section per person. Add your lines only at the top of your own section, each
 
 Newest first.
 
+- 29 November 2026: went through the 25 open BE tasks against their "Done when". Ticked BE-70 (FE-70, FE-75 and FE-77 run on the chain routes), BE-79 (FE-75 reads `/v1/:chainId/stats`) and BE-87 (the live MCP server prepared an NVDA short and a QQQ long on X Layer, each with a risk, gap and clock circuit check, all matching `math.ts`). The other 22 wait for a real position or deposit on Base and X Layer (seed funds X-31, X-35), the Monday reopen read (BE-97), keys and tokens (Across, KyberSwap, Telegram bot, email), Nabil (FE-83, FE-94, FE-99), counsel and terms (X-10, X-11), team drills (BE-53, BE-55), or BE-76 (BE-05, BE-40 to BE-42).
 - 28 November 2026 (VPS, about 17:53 UTC): #208 (team alert when the server disk is 80% full for 5 minutes, BE-50; row in 08) deployed as `1a95671dd4b4`. The first deploy with #207: `migrate` was recreated without the name conflict. `deploy.sh` printed "disk at 18% after the deploy", and `df` inside `keeper-monad` shows the same 125 GB disk, so the check reads the server disk. Checked from outside: `/v1/status` shows the version and every keeper healthy, the domain answers 200, a TLS connection to the IP is closed. This closes the full disk known issue (fixed in #206, alerted by #208; removed). Next: the Monday reopen read.
 - 28 November 2026 (VPS, evening UTC): #206 (disk guard in `deploy.sh`) deployed as `84de214751d2`; checked from outside, `/v1/status` shows that version and every keeper healthy on all three chains. Its first run failed again on the `migrate` name conflict with free disk, so the conflict is a Compose recreate bug, not the full disk: #207 removes the finished `migrate` container before `compose up` (merged, used from the next deploy on). Next: the Monday reopen read.
 - 28 November 2026 (VPS, about 16:50 UTC): #204 (the bot says "open" for Base and X Layer, `REGULAR` explained in 03 and the agent's session tool) and #205 (the Bankr skill's `providerUrl` and logo) merged and deployed as `64a78b49fb00`, every keeper healthy. That closes the low known issue on the `REGULAR` session (removed). The first deploy hit a full disk (known issue above, fix on `be/BE-90-disk-guard`); a stale `migrate` container left by it blocked the next run until it was removed. `/session` in the bot now: Monad "pre market" (Anchored, stale since 19 November), Base and X Layer "closed" (weekend). Next: the disk guard PR, the Monday reopen read.
