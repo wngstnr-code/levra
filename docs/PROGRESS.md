@@ -64,6 +64,7 @@ Add a row the day a blocker appears. Remove it when solved and note the fix in t
 
 | Date | Who is blocked | Waiting for whom | What is needed | Task |
 |---|---|---|---|---|
+| 29 November 2026 | Dharu | Nabil | A fix for the sign-in bug in the web app. Linking a Telegram chat needs a signed-in user (`POST /v1/alerts/telegram`), so the live test of the bot commands (`/positions`, `/open`, `/close`, `/add`, `/alerts`) waits for it. On the VPS the bot is ready: `TELEGRAM_BOT_TOKEN` and `LEVRA_API_URL` are set and the `telegram` job runs (checked 29 November 2026) | BE-78, BE-33 |
 | 27 November 2026 | Dharu | Nabil | Review the 03 section "Deposits of other tokens through Across" (D-120, PR #199) and plan the web app's Across flow (approve, then the deposit, then poll `bridge/across/status`). The routes stay off until the Across key is set | BE-76 |
 | 26 November 2026 | Dharu | Nabil | Confirm or change D-116 (TapeSend receipts: a key derived from a wallet signature, `/v1/receipts*`, the signed text in 03) before the BE-84 PR merges. Nabil: FE-99 (the receipts view) | BE-84, FE-99 |
 | 26 November 2026 | Dharu | Nabil | Review the 03 section "TapeOut circuit answers on X Layer" (D-117, PR #194, merged on 26 November; changes go in a follow-up) and `circuitCheck` in "Prepared actions for AI agents" (D-118, PR #195, merged on 26 November): `Position.circuit`, `preview.circuitGapCheck`, `SessionInfo.clock` and `PrepareResponse.circuitCheck` on `/v1/196/...`. Nabil: the "checked by TapeOut circuit" mark (FE-83) | BE-83, BE-86, BE-87, FE-83 |
