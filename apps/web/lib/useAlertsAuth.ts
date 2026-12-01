@@ -22,7 +22,7 @@ function load(address: Address | undefined): Session | null {
   }
 }
 
-/** Sign-in with Ethereum for the alert settings. The token lives for this browser tab only. */
+/** Sign-in with Ethereum for the alert settings and the receipts. The token lives for this browser tab only. */
 export function useAlertsAuth(address: Address | undefined, statement: string) {
   const chain = useChain();
   const config = useConfig();

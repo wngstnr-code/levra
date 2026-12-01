@@ -9,7 +9,7 @@ import { apiConfigured, shouldRetry } from "@/lib/api/hooks";
 import { describeError } from "@/lib/contractErrors";
 import { useT } from "@/lib/i18n";
 import { formatDuration } from "@/lib/units";
-import { useAlertsAuth } from "@/lib/useAlertsAuth";
+import type { useAlertsAuth } from "@/lib/useAlertsAuth";
 import { useNowSeconds } from "@/lib/useNow";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -17,9 +17,8 @@ import { Switch } from "../ui/Switch";
 
 const WAD_PER_PCT = 10n ** 16n;
 
-export function AlertsCard({ user }: { user: Address }) {
+export function AlertsCard({ user, auth }: { user: Address; auth: ReturnType<typeof useAlertsAuth> }) {
   const m = useT();
-  const auth = useAlertsAuth(user, m.settings.siweStatement);
   const [authError, setAuthError] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const alerts = useQuery({ queryKey: ["alerts", user, auth.token], queryFn: () => api("alertsGet", { token: auth.token! }), enabled: apiConfigured && !!auth.token, retry: shouldRetry });
