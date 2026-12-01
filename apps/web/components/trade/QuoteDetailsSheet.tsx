@@ -22,7 +22,7 @@ export function QuoteDetailsSheet({ open, onClose, quote, positionUsd }: { open:
         <Item k={m.trade.difference} v={formatBps(pv.deviationBps, { signed: true })} />
         <Item k={m.trade.priceImpact} v={formatBps(pv.priceImpactBps)} />
       </Group>
-      <Group title={m.trade.gapGroup}>
+      <Group title={m.trade.gapGroup[mk.side]}>
         {pv.gapScenarios.map((s) => (
           <Item key={s.label} k={`${s.label} (${formatBps(s.moveBps, { signed: true, fractionDigits: 1 })})`} v={s.liquidated ? m.trade.liquidated : `${m.trade.ltv} ${formatWadPercent(s.ltvWad)} · ${m.trade.safe}`} tone={s.liquidated ? "text-down" : "text-up"} />
         ))}

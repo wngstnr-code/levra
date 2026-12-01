@@ -138,7 +138,7 @@ function LimitsCard({ market, symbol, worstBps }: { market: Market; symbol: stri
         <Row onPastel k={m.detail.softClosed} v={formatWadPercent(market.softLtvClosedWad)} />
         <Row onPastel k={m.detail.maxLeverage} v={formatLeverage(market.maxLeverageE2)} />
         <Row onPastel k={m.detail.cap} v={formatUsd(market.maxPositionUsdRaw, 0)} />
-        {worstBps !== undefined && <Row onPastel k={m.detail.worstGap} v={formatBps(worstBps, { signed: true, fractionDigits: 1 })} />}
+        {worstBps !== undefined && <Row onPastel k={m.detail.worstGap[market.side]} v={formatBps(worstBps, { signed: true, fractionDigits: 1 })} />}
       </div>
       <p className="text-[13px] leading-relaxed text-ink/70">{m.detail.limitsExplain(formatWadPercent(market.softLtvOpenWad), formatWadPercent(market.softLtvClosedWad))}</p>
       <p className="mt-auto text-xs text-ink/55">{m.detail.gapSource}</p>

@@ -79,7 +79,7 @@ export function PositionCard({ p, onManage, protectionControl, openSoftWad }: { 
             <StatBox label={m.positions.softLimit} value={formatWadPercent(p.softLtvWad)} sub={`${m.trade.hard(formatWadPercent(p.lltvWad))}`} />
             {worst && (
               <StatBox
-                label={m.positions.worstGap(formatBps(worst.moveBps, { signed: true, fractionDigits: 1 }))}
+                label={m.positions.worstGap[p.side](formatBps(worst.moveBps, { signed: true, fractionDigits: 1 }))}
                 value={worst.liquidated ? m.trade.liquidated : `${m.positions.ltv} ${formatWadPercent(worst.ltvWad)}`}
                 sub={worst.liquidated ? m.positions.wouldLiquidate : m.positions.safe}
               />
