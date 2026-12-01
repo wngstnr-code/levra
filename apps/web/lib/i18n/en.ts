@@ -530,6 +530,7 @@ export const en = {
     alerts: "Alerts",
     alertsSignIn: "Sign once to manage alerts. It's free.",
     alertsSignInButton: "Sign in",
+    alertsSignInAgain: "Sign in again",
     siweStatement: "Sign in to Levra to manage your alerts.",
     email: "Email",
     emailPlaceholder: "you@example.com",

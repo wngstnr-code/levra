@@ -41,7 +41,7 @@ export function SettingsView() {
         <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_440px]">
           <div className="flex flex-col gap-4">
             <ProtectionCard user={address} />
-            <AlertsCard user={address} />
+            <AlertsCard key={address} user={address} />
           </div>
           <div className="flex flex-col gap-4 [&>*:last-child]:flex-1">
             <AuthorizationCard user={address} />
