@@ -372,6 +372,11 @@ The design lives in a Pencil file kept by Nabil (`levra.pen`), with dark and lig
   - Done when: each chain shows only its own price and service state, with unit tests.
   - Note: done on 24 November 2026 (`fe/FE-97-audit-fixes`).
 
+- [x] **FE-100 · Sign-in fixes**
+  - Do: fix the sign-in blocker of 29 November 2026. Count a wallet as signed in only with a Privy session; create the wallet after an email or passkey login; offer a way on when the user is signed in without a wallet; keep the header from switching chains during a CCTP transfer; keep the alerts session with its own wallet and offer a new sign-in when the API refuses it.
+  - Done when: the header and the pages agree for a connected wallet without a session, checked in Chrome, with unit tests for the wallet step and the chain hold.
+  - Note: done on 2 December 2026 (`fe/FE-100-sign-in`). The mismatch was reproduced and checked as fixed in Chrome. Not tested with a real login: wallet creation after an email login, a real alerts sign-in and a real CCTP transfer. Sign-up with a passkey is off in the Privy dashboard, so the passkey option now says it needs an account that already has one.
+
 - [x] **FE-98 · Rabby and other browser wallets in the sign-in list**
   - Do: add `rabby_wallet` and `detected_ethereum_wallets` to Privy's `walletList`, so Rabby and any other installed browser wallet show up.
   - Done when: Rabby appears in the Privy sign-in list in a browser that has it.
