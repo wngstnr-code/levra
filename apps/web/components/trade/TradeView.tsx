@@ -19,6 +19,7 @@ import { useOracleSnapshots } from "@/lib/useOracleSnapshots";
 import { useQuote } from "@/lib/useQuote";
 import { trackStep } from "@/lib/metrics";
 import { useTxFlow } from "@/lib/useTxFlow";
+import { CircuitMark } from "../CircuitMark";
 import { useGatedAction } from "../gate/Compliance";
 import { useSignIn } from "../SignIn";
 import { TxSheet } from "../tx/TxSheet";
@@ -31,6 +32,7 @@ import { QuoteSummary } from "./QuoteSummary";
 import { useChain, useChainHref } from "@/lib/useChain";
 import { deployedMarketOn, listedStocks, stockOn } from "@/lib/chains";
 import { noticeFor } from "@/lib/warnings";
+import { gapCircuitState } from "@/lib/circuitCheck";
 import { worstGap } from "@/lib/gapSteps";
 import { slippageFromParam } from "@/lib/prepared";
 import { useAgentRequest } from "@/lib/useAgentRequest";
@@ -236,6 +238,7 @@ export function TradeView() {
         title={side === "long" ? m.trade.openLong : m.trade.openShort}
         state={flow.state}
         sentences={[...sentences, m.trade.contractChecked]}
+        note={<CircuitMark state={gapCircuitState(q?.preview.circuitGapCheck, worst)} check={q?.preview.circuitGapCheck} />}
         signatures={pending.toSign.length}
         approvals={pending.toApprove.length}
         confirmLabel={action.kind === "ready" ? action.label : m.trade.openLong}

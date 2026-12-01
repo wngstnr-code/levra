@@ -6,6 +6,8 @@ import { cn } from "@/lib/cn";
 import { formatUsdE8 } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { formatBps, formatToken, formatUsd, formatWadPercent, sharesRaw, wadRatio } from "@/lib/units";
+import { circuitState } from "@/lib/circuitCheck";
+import { CircuitMark } from "../CircuitMark";
 import { GapTry } from "../GapTry";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -83,6 +85,7 @@ export function PositionCard({ p, onManage, protectionControl, openSoftWad }: { 
               />
             )}
           </div>
+          <CircuitMark state={noPrice ? null : circuitState(p.circuit)} check={p.circuit} />
           <GapTry side={p.side} ltvWad={p.ltvWad} softWad={p.softLtvWad} lltvWad={p.lltvWad} />
         </div>
       </div>

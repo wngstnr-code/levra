@@ -12,6 +12,8 @@ type Props = {
   state: FlowState;
   /** What the transaction does, in plain sentences, shown before the wallet opens. */
   sentences: string[];
+  /** Shown under the sentences, such as the circuit mark. */
+  note?: React.ReactNode;
   /** Number of free signatures and approval transactions the action still needs. */
   signatures: number;
   approvals: number;
@@ -21,7 +23,7 @@ type Props = {
   success?: React.ReactNode;
 };
 
-export function TxSheet({ title, state, sentences, signatures, approvals, confirmLabel, onConfirm, onClose, success }: Props) {
+export function TxSheet({ title, state, sentences, note, signatures, approvals, confirmLabel, onConfirm, onClose, success }: Props) {
   const chain = useChain();
   const m = useT();
   const open = state.phase !== "idle";
@@ -42,6 +44,7 @@ export function TxSheet({ title, state, sentences, signatures, approvals, confir
                 </li>
               ))}
             </ul>
+            {note && <div className="mt-3">{note}</div>}
           </div>
           <ol className="space-y-3">
             {signatures > 0 && <Step state={stepState(state, "signing", 0)} title={m.tx.signTitle(signatures)} sub={m.tx.signSub} />}

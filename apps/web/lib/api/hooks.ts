@@ -1,5 +1,6 @@
 "use client";
 
+import { XLAYER_CHAIN_ID } from "@levra/shared/addresses";
 import type { PriceRange } from "@levra/shared/api";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
@@ -85,6 +86,21 @@ export function useApiSession() {
     queryKey: [...queryKeys.session, chain.id],
     queryFn: ({ signal }) => api("session", { chainId: chain.id, signal }),
     enabled: apiConfigured,
+    refetchInterval: 60_000,
+    retry: shouldRetry,
+  });
+}
+
+/**
+ * The session answer with the clock circuit (X Layer only, BE-86). Its own key, because the live stream replaces the
+ * session data and carries no clock.
+ */
+export function useClockInfo() {
+  const chain = useChain();
+  return useQuery({
+    queryKey: ["clockCircuit", chain.id],
+    queryFn: ({ signal }) => api("session", { chainId: chain.id, signal }),
+    enabled: apiConfigured && chain.id === XLAYER_CHAIN_ID,
     refetchInterval: 60_000,
     retry: shouldRetry,
   });
