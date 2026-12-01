@@ -76,6 +76,7 @@ describe("isChainScoped", () => {
     expect(isChainScoped("chains")).toBe(false);
     expect(isChainScoped("eligibility")).toBe(false);
     expect(isChainScoped("authSiwe")).toBe(false);
+    for (const name of ["receiptKeyGet", "receiptKeyPut", "receiptKeyDelete", "receipts"] as const) expect(isChainScoped(name)).toBe(false);
     expect(isChainScoped("markets")).toBe(true);
   });
 });

@@ -1,9 +1,11 @@
 "use client";
 
 import { morphoAbi } from "@levra/shared/abis";
+import dynamic from "next/dynamic";
 import { useReadContract } from "wagmi";
 import { queryKeys, useMarkets } from "@/lib/api/hooks";
 import { useT } from "@/lib/i18n";
+import { useAlertsAuth } from "@/lib/useAlertsAuth";
 import { privyAppId } from "@/lib/privy";
 import { formatWadPercent } from "@/lib/units";
 import { useProtection } from "@/lib/useProtection";
@@ -23,6 +25,9 @@ import { stockOn } from "@/lib/chains";
 import { useChain } from "@/lib/useChain";
 import { useUserAddress } from "@/lib/useUserAddress";
 
+/** Loaded on its own, because it brings the encryption code that no other card needs. */
+const ReceiptsCard = dynamic(() => import("./ReceiptsCard").then((mod) => mod.ReceiptsCard), { ssr: false });
+
 export function SettingsView() {
   const m = useT();
   const address = useUserAddress();
@@ -41,7 +46,7 @@ export function SettingsView() {
         <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_440px]">
           <div className="flex flex-col gap-4">
             <ProtectionCard user={address} />
-            <AlertsCard key={address} user={address} />
+            <ServiceCards key={address} user={address} />
           </div>
           <div className="flex flex-col gap-4 [&>*:last-child]:flex-1">
             <AuthorizationCard user={address} />
@@ -51,6 +56,18 @@ export function SettingsView() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Alerts and receipts share one sign-in. */
+function ServiceCards({ user }: { user: `0x${string}` }) {
+  const m = useT();
+  const auth = useAlertsAuth(user, m.settings.siweStatement);
+  return (
+    <>
+      <AlertsCard user={user} auth={auth} />
+      <ReceiptsCard user={user} auth={auth} />
+    </>
   );
 }
 
