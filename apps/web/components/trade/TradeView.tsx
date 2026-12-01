@@ -4,7 +4,7 @@ import type { SignatureInput } from "@levra/shared/api";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { erc20Abi } from "viem";
-import { useAccount, useReadContract } from "wagmi";
+import { useReadContract } from "wagmi";
 import { apiConfigured, queryKeys, useMarkets } from "@/lib/api/hooks";
 import { describeError } from "@/lib/contractErrors";
 import { formatUsdE8 } from "@/lib/format";
@@ -35,6 +35,7 @@ import { worstGap } from "@/lib/gapSteps";
 import { slippageFromParam } from "@/lib/prepared";
 import { useAgentRequest } from "@/lib/useAgentRequest";
 import { haltNotice, hasNoPrice, noPriceNotice } from "@/lib/marketState";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 
 type Side = "long" | "short";
@@ -58,7 +59,7 @@ export function TradeView() {
     router.replace(`${pathname}?${q.toString()}`, { scroll: false });
   };
 
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
   const markets = useMarkets();
   const oracle = useOracleSnapshots();

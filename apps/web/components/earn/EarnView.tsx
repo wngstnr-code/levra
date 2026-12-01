@@ -4,7 +4,6 @@ import { morphoAbi } from "@levra/shared/abis";
 import type { EarnOption } from "@levra/shared/api";
 import { useState } from "react";
 import { erc4626Abi, type Address } from "viem";
-import { useAccount } from "wagmi";
 import { apiConfigured, queryKeys, useEarnAccount, useEarnOptions } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
@@ -13,6 +12,7 @@ import { useEarnChain, type EarnChainOption } from "@/lib/useEarnChain";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 import { trackStep } from "@/lib/metrics";
 import { useTxFlow } from "@/lib/useTxFlow";
+import { useUserAddress } from "@/lib/useUserAddress";
 import { useGatedAction } from "../gate/Compliance";
 import { useSignIn } from "../SignIn";
 import { TxSheet } from "../tx/TxSheet";
@@ -38,7 +38,7 @@ function amountText(raw: bigint, o: EarnChainOption) {
 
 export function EarnView() {
   const m = useT();
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
   const chain = useEarnChain(address);
   const api = useEarnOptions();

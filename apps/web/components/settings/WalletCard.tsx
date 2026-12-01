@@ -2,12 +2,13 @@
 
 import { useExportWallet, usePrivy } from "@privy-io/react-auth";
 import { useState } from "react";
-import { useAccount } from "wagmi";
 import { shortAddress } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { isEmbeddedWallet } from "@/lib/walletStep";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { useChain } from "@/lib/useChain";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 /** Only mounted when Privy is configured, because it uses Privy hooks. */
 export function WalletCard() {
@@ -15,9 +16,9 @@ export function WalletCard() {
   const m = useT();
   const { user, logout } = usePrivy();
   const { exportWallet } = useExportWallet();
-  const { address } = useAccount();
+  const address = useUserAddress();
   const [error, setError] = useState<string | null>(null);
-  const embedded = user?.linkedAccounts.find((a) => a.type === "wallet" && a.walletClientType === "privy" && a.chainType === "ethereum");
+  const embedded = user?.linkedAccounts.find((a) => isEmbeddedWallet(a));
   const method = user?.email ? m.settings.methods.email : user?.linkedAccounts.some((a) => a.type === "passkey") ? m.settings.methods.passkey : m.settings.methods.wallet;
   return (
     <Card className="flex flex-col gap-2">

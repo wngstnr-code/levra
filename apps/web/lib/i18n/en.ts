@@ -35,7 +35,7 @@ export const en = {
     email: "Email",
     emailSub: "We create a wallet you can export",
     passkey: "Passkey",
-    passkeySub: "Face ID or Touch ID",
+    passkeySub: "If your account already has one",
     wallet: "External wallet",
     walletSub: "MetaMask, OKX, Rabby and more",
     privy: "Secured by Privy. By continuing you accept the terms.",
@@ -45,6 +45,9 @@ export const en = {
     verify: "Sign in",
     badCode: "That code didn't work. Try again.",
     failed: "Sign-in didn't finish. Try again.",
+    createWallet: "Create wallet",
+    walletFailedTitle: "One more step",
+    walletFailed: "You are signed in, but your wallet wasn't created. Try again.",
   },
   notices: {
     ORACLE_STALE: { title: "Price delayed", body: "Wait for a fresh price to open." },
@@ -84,6 +87,7 @@ export const en = {
   wallet: {
     signIn: "Sign in",
     signOut: "Sign out",
+    connect: "Connect wallet",
     connecting: "Connecting wallet",
     switchTo: (chain: string) => `Switch to ${chain}`,
     switching: (chain: string) => `Switching to ${chain}`,

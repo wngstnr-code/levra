@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useAccount } from "wagmi";
 import { api, ApiRequestError } from "@/lib/api/client";
 import { apiConfigured, shouldRetry } from "@/lib/api/hooks";
 import { chainPath, webChainById } from "@/lib/chains";
@@ -11,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { preparedPath, sameWallet } from "@/lib/prepared";
 import { formatDuration } from "@/lib/units";
 import { useNowSeconds } from "@/lib/useNow";
+import { useUserAddress } from "@/lib/useUserAddress";
 import { useSignIn } from "../SignIn";
 import { LevraIcon } from "../icons/LevraIcon";
 import { Button, ButtonLink } from "../ui/Button";
@@ -23,7 +23,7 @@ export function PreparedView({ id }: { id: string }) {
   const m = useT();
   const a = m.agent;
   const now = useNowSeconds();
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
   const prepared = useQuery({ queryKey: ["prepared", id], queryFn: ({ signal }) => api("prepared", { params: { id }, signal }), enabled: apiConfigured, retry: shouldRetry });
 

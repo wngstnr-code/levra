@@ -1,13 +1,15 @@
 "use client";
 
-import { useExportWallet, usePrivy } from "@privy-io/react-auth";
+import { useExportWallet, usePrivy, useWallets } from "@privy-io/react-auth";
 import { useEffect, useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 import { shortAddress } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { trackStep } from "@/lib/metrics";
 import { privyAppId } from "@/lib/privy";
+import { isEmbeddedWallet, walletStep } from "@/lib/walletStep";
 import { Balances } from "./Balances";
+import { useSignIn } from "./SignIn";
 import { Button } from "./ui/Button";
 import { useChain } from "@/lib/useChain";
 
@@ -28,10 +30,12 @@ function PrivyWalletButton() {
   const m = useT();
   const { ready, authenticated, login, logout, user } = usePrivy();
   const { exportWallet } = useExportWallet();
-  const { address, chainId, isConnected } = useAccount();
+  const { ready: walletsReady } = useWallets();
+  const signIn = useSignIn();
+  const { address, chainId, isConnected, isConnecting, isReconnecting } = useAccount();
   const { switchChain, isPending: isSwitching, error: switchError } = useSwitchChain();
 
-  const onWrongChain = isConnected && chainId !== chain.id;
+  const onWrongChain = authenticated && isConnected && chainId !== chain.id;
 
   useEffect(() => {
     if (onWrongChain) switchChain({ chainId: chain.id });
@@ -56,7 +60,17 @@ function PrivyWalletButton() {
   }
 
   if (!address) {
-    return <span className="text-sm text-fg-3">{m.wallet.connecting}</span>;
+    if (!walletsReady || isConnecting || isReconnecting) return <span className="text-sm text-fg-3">{m.wallet.connecting}</span>;
+    return (
+      <span className="flex items-center gap-2">
+        <Button size="sm" onClick={signIn ?? undefined}>
+          {walletStep(user) === "create" ? m.signIn.createWallet : m.wallet.connect}
+        </Button>
+        <button onClick={logout} className="text-sm text-fg-2 transition-colors hover:text-fg">
+          {m.wallet.signOut}
+        </button>
+      </span>
+    );
   }
 
   if (onWrongChain) {
@@ -67,9 +81,7 @@ function PrivyWalletButton() {
     );
   }
 
-  const embeddedWallet = user?.linkedAccounts.find(
-    (account) => account.type === "wallet" && account.walletClientType === "privy" && account.chainType === "ethereum",
-  );
+  const embeddedWallet = user?.linkedAccounts.find((a) => isEmbeddedWallet(a));
 
   return (
     <details className="relative">
