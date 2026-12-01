@@ -159,7 +159,7 @@ function GapCard({ quote, loading, error, side, signedIn }: Props) {
           {m.trade.gapTitle}
           <InfoLink term="price-gap" label={m.trade.gapTitle} />
         </h2>
-        <p className="mt-1 text-[13px] text-fg-2">{m.trade.gapSub}</p>
+        <p className="mt-1 text-[13px] text-fg-2">{m.trade.gapSub[side]}</p>
       </div>
       {noLoan ? (
         <p className="text-[15px] text-fg-2">{m.trade.gapNoLoan}</p>

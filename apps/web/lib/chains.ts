@@ -80,6 +80,11 @@ export function stockOn(chain: WebChain, symbol: string): AnyStock | null {
   return Object.hasOwn(chain.stocks, symbol) ? chain.stocks[symbol]! : null;
 }
 
+/** The stock symbol behind a token symbol, such as META for METAc. Tokens that are not a stock keep their own symbol. */
+export function stockSymbolOf(chain: WebChain, tokenSymbol: string): string {
+  return Object.values<AnyStock>(chain.stocks).find((s) => s.tokenSymbol === tokenSymbol)?.symbol ?? tokenSymbol;
+}
+
 /** Stocks with at least one deployed market on the chain, in deployment order. */
 export function listedStocks(chain: WebChain): AnyStock[] {
   return [...new Set(chain.deployment.markets.map((m) => m.symbol))].map((s) => stockOn(chain, s)).filter((s): s is AnyStock => s !== null);

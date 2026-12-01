@@ -258,6 +258,7 @@ Plan and reasons: [11-base-stocksmaxxing.md](../11-base-stocksmaxxing.md). Deadl
   - Done when: a close prepared in chat is signed in the app.
   - Note (24 November 2026, Dharu): BE-77 is built, waiting for your review of "Prepared actions for AI agents" in 03. The page is `/prepared/:id`: `GET /v1/prepared/:id` (schemas in `@levra/shared/api`, `preparedResponse`), check the connected wallet is `user` and the chain is `chainId`, then quote `request` again with `POST /v1/:chainId/quote/<kind>` and sign as usual. 404 means unknown, 409 `QUOTE_EXPIRED` means ask the agent again. Show that an agent prepared it. MCP address for the guide: `https://api.levra.finance/mcp` once deployed.
   - Note: built on 24 November 2026 (`fe/FE-77-prepared`): `/prepared/:id` loads the action, shows the agent's summary, the chain and the expiry, checks the signed in wallet is `user`, and opens the usual trade or manage screen filled with the request (`?agent=`), which quotes it again and shows "Prepared by your agent". 404 and `QUOTE_EXPIRED` have their own messages. The 03 section reads fine from the web side. Left: the link and short guide to the Bankr and Telegram agent (needs the MCP address live), and a close prepared in chat signed for real.
+  - Note: 2 December 2026 (`fe/FE-77-agent-guide`): Help has an "AI agents" section with the MCP address (answers live) and the Telegram commands. Bankr is left out until its skill is accepted (#884). Left: a Bankr line after that, and a close prepared in chat signed for real.
 
 
 ---
@@ -373,6 +374,11 @@ The design lives in a Pencil file kept by Nabil (`levra.pen`), with dark and lig
   - Do: status banners per chain (Base and X Layer showed Monad's stale prices), the `--color-base` token that turned every `text-base` blue, and a label that did not fit on Earn cards.
   - Done when: each chain shows only its own price and service state, with unit tests.
   - Note: done on 24 November 2026 (`fe/FE-97-audit-fixes`).
+
+- [x] **FE-101 · Fixes from the Chrome audit of 2 December**
+  - Do: the gap texts for shorts said the price opens lower or showed a "drop" (trade card, quote details, positions, market detail), and the Earn icons dropped the first letter of Base tokens (METAc showed E).
+  - Done when: each side names its own direction, and each Earn icon matches its stock on every chain, with a unit test for the token lookup.
+  - Note: done on 2 December 2026 (`fe/FE-77-agent-guide`). The Earn icons on Base and the trade card are checked in Chrome. The other three texts use the same two-sided labels and need a quote, a position or the short tab to be seen.
 
 - [x] **FE-100 · Sign-in fixes**
   - Do: fix the sign-in blocker of 29 November 2026. Count a wallet as signed in only with a Privy session; create the wallet after an email or passkey login; offer a way on when the user is signed in without a wallet; keep the header from switching chains during a CCTP transfer; keep the alerts session with its own wallet and offer a new sign-in when the API refuses it.

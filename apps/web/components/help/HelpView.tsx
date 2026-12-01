@@ -3,8 +3,9 @@
 import Link from "next/link";
 
 import { externalByChain } from "@levra/shared/addresses";
+import { MCP_URL, TELEGRAM_COMMANDS } from "@/lib/agentLinks";
 import { listedStocks, stockOn } from "@/lib/chains";
-import { useChain } from "@/lib/useChain";
+import { useChain, useChainHref } from "@/lib/useChain";
 import { useT } from "@/lib/i18n";
 import { Card } from "../ui/Card";
 
@@ -14,6 +15,7 @@ export function HelpView() {
   const m = useT();
   const h = m.help;
   const chain = useChain();
+  const href = useChainHref();
   const deployment = chain.deployment;
   const explorer = chain.explorer;
   const intro = h.byChain[chain.slug];
@@ -32,7 +34,7 @@ export function HelpView() {
     ...listedStocks(chain).map((st) => [st.tokenSymbol, st.token] as [string, string]),
   ];
   const sections = Object.entries(h.nav) as [keyof typeof h.nav, string][];
-  const anchor: Record<keyof typeof h.nav, string> = { how: "how", risks: "risks", glossary: "glossary", faq: "faq", revoke: "revoke", contracts: "contracts" };
+  const anchor: Record<keyof typeof h.nav, string> = { how: "how", risks: "risks", glossary: "glossary", faq: "faq", agents: "agents", revoke: "revoke", contracts: "contracts" };
 
   return (
     <div className="space-y-4">
@@ -98,6 +100,26 @@ export function HelpView() {
                 <p className="mt-2 text-sm text-fg-2">{f.a}</p>
               </details>
             ))}
+          </Card>
+          <Card id="agents" className="scroll-mt-28 space-y-3">
+            <h2 className="text-xl font-semibold">{h.agents.title}</h2>
+            <p className="text-[15px] text-fg-2">{h.agents.body}</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="squircle min-w-0 space-y-2 rounded-panel bg-surface-2 px-4 py-3.5">
+                <h3 className="text-[15px] font-semibold">{h.agents.mcpTitle}</h3>
+                <p className="text-sm text-fg-2">{h.agents.mcpBody}</p>
+                <code className="block font-mono text-[13px] break-all select-all">{MCP_URL}</code>
+              </div>
+              <div className="squircle min-w-0 space-y-2 rounded-panel bg-surface-2 px-4 py-3.5">
+                <h3 className="text-[15px] font-semibold">{h.agents.telegramTitle}</h3>
+                <p className="text-sm text-fg-2">{h.agents.telegramBody}</p>
+                <code className="block font-mono text-[13px] break-words">{TELEGRAM_COMMANDS.join("  ")}</code>
+                <Link href={href("/settings")} className="inline-block text-sm font-medium text-lime-text">
+                  {h.agents.telegramLink}
+                </Link>
+              </div>
+            </div>
+            <p className="text-[13px] text-caution">{h.agents.note}</p>
           </Card>
           <Card id="revoke" className="scroll-mt-28 space-y-2">
             <h2 className="text-xl font-semibold">{h.revoke}</h2>
