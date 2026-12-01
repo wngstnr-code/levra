@@ -2,7 +2,7 @@
 
 One place to see where the build stands. Task checkboxes live in the task files. This file holds the milestones, blockers, checkpoint results, real transactions and the daily log.
 
-Last updated: 29 November 2026
+Last updated: 1 December 2026
 
 ## How to update
 
@@ -312,6 +312,7 @@ One section per person. Add your lines only at the top of your own section, each
 
 Newest first.
 
+- 1 December 2026: read the Monday reopen on Base and X Layer from the chain (BE-97, 05). Every feed wrote first at 30 November 01:00 UTC (Sunday 20:00 ET), matching the end of the weekly close in 04, so BE-30 needs no change. Asked Across for an API key through its form (BE-76) and pinged the Bankr skill PR (#884) on GitHub. Left for BE-97: the round by round gap check of `oracle_updates` on the VPS. Warning for the team: a Telegram bot named `banrk_ai_bot` copies Bankr and asks for a private key; use only links from Bankr's own site or X account.
 - 29 November 2026: went through the 25 open BE tasks against their "Done when". Ticked BE-70 (FE-70, FE-75 and FE-77 run on the chain routes), BE-79 (FE-75 reads `/v1/:chainId/stats`) and BE-87 (the live MCP server prepared an NVDA short and a QQQ long on X Layer, each with a risk, gap and clock circuit check, all matching `math.ts`). The other 22 wait for a real position or deposit on Base and X Layer (seed funds X-31, X-35), the Monday reopen read (BE-97), keys and tokens (Across, KyberSwap, Telegram bot, email), Nabil (FE-83, FE-94, FE-99), counsel and terms (X-10, X-11), team drills (BE-53, BE-55), or BE-76 (BE-05, BE-40 to BE-42).
 - 28 November 2026 (VPS, about 17:53 UTC): #208 (team alert when the server disk is 80% full for 5 minutes, BE-50; row in 08) deployed as `1a95671dd4b4`. The first deploy with #207: `migrate` was recreated without the name conflict. `deploy.sh` printed "disk at 18% after the deploy", and `df` inside `keeper-monad` shows the same 125 GB disk, so the check reads the server disk. Checked from outside: `/v1/status` shows the version and every keeper healthy, the domain answers 200, a TLS connection to the IP is closed. This closes the full disk known issue (fixed in #206, alerted by #208; removed). Next: the Monday reopen read.
 - 28 November 2026 (VPS, evening UTC): #206 (disk guard in `deploy.sh`) deployed as `84de214751d2`; checked from outside, `/v1/status` shows that version and every keeper healthy on all three chains. Its first run failed again on the `migrate` name conflict with free disk, so the conflict is a Compose recreate bug, not the full disk: #207 removes the finished `migrate` container before `compose up` (merged, used from the next deploy on). Next: the Monday reopen read.
