@@ -749,7 +749,17 @@ export const en = {
   help: {
     title: "Help",
     subtitle: "How Levra works, its risks, the words it uses and the addresses it relies on.",
-    nav: { how: "How it works", risks: "Risks", glossary: "Words", faq: "Questions", revoke: "Revoke without the app", contracts: "Contract addresses" },
+    nav: { how: "How it works", risks: "Risks", glossary: "Words", faq: "Questions", agents: "AI agents", revoke: "Revoke without the app", contracts: "Contract addresses" },
+    agents: {
+      title: "Use Levra from an AI agent",
+      body: "An agent can read positions and prepare an action. You open its link here, see a fresh quote and sign. The agent never signs and never holds your funds.",
+      mcpTitle: "MCP",
+      mcpBody: "Add this address as a remote server in an AI app that supports MCP. No key is needed.",
+      telegramTitle: "Telegram",
+      telegramBody: "Link the bot to your wallet under Alerts in Settings. Then send a command, and open its link to sign.",
+      telegramLink: "Open settings",
+      note: "Agents can make mistakes. Check the action and the numbers in the app before you sign.",
+    },
     how: "How Levra works",
     byChain: {
       monad: {
