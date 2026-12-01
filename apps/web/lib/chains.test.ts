@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chainPath, defaultChain, deployedMarketOn, listedStocks, stockOn, webChainById, webChainBySlug, webChains } from "./chains";
+import { chainPath, defaultChain, deployedMarketOn, listedStocks, stockOn, stockSymbolOf, webChainById, webChainBySlug, webChains } from "./chains";
 
 describe("web chains", () => {
   it("offers only chains with a deployment, Monad first", () => {
@@ -24,6 +24,12 @@ describe("web chains", () => {
     expect(stockOn(monad, "NVDA")).toBeNull();
     expect(deployedMarketOn(monad, "QQQ", "long")).not.toBeNull();
     expect(listedStocks(monad).map((s) => s.symbol)).toEqual(["QQQ", "HOOD", "BIL"]);
+  });
+
+  it("finds the stock behind every listed token on each chain", () => {
+    for (const c of webChains) for (const s of listedStocks(c)) expect(stockSymbolOf(c, s.tokenSymbol)).toBe(s.symbol);
+    expect(stockSymbolOf(webChainBySlug("base")!, "METAc")).toBe("META");
+    expect(stockSymbolOf(webChainBySlug("monad")!, "USDC")).toBe("USDC");
   });
 
   it("puts the chain slug in front of a path", () => {

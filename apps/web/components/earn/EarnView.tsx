@@ -5,9 +5,11 @@ import type { EarnOption } from "@levra/shared/api";
 import { useState } from "react";
 import { erc4626Abi, type Address } from "viem";
 import { apiConfigured, queryKeys, useEarnAccount, useEarnOptions } from "@/lib/api/hooks";
+import { stockSymbolOf } from "@/lib/chains";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { formatToken, formatTokenSigned, formatWadPercent, parseAmount, sharesRaw, tokenRawFromShares } from "@/lib/units";
+import { useChain } from "@/lib/useChain";
 import { useEarnChain, type EarnChainOption } from "@/lib/useEarnChain";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 import { trackStep } from "@/lib/metrics";
@@ -83,7 +85,7 @@ export function EarnView() {
                 const earned = mine.data?.positions.find((p) => p.optionId === apiFor(o, api.data?.options)?.id)?.earnedRaw;
                 return (
                   <div key={o.id} className="squircle flex flex-wrap items-center gap-4 rounded-panel bg-surface-2 px-[18px] py-4">
-                    <TokenIcon symbol={o.kind === "vault" ? "$" : o.symbol.slice(1)} size={36} />
+                    <OptionIcon o={o} size={36} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-semibold">{o.kind === "vault" ? m.earn.vaultName : o.symbol}</p>
                       <p className="text-[13px] text-fg-2">
@@ -121,6 +123,11 @@ export function EarnView() {
   );
 }
 
+function OptionIcon({ o, size }: { o: EarnChainOption; size: number }) {
+  const chain = useChain();
+  return <TokenIcon symbol={o.kind === "vault" ? "$" : stockSymbolOf(chain, o.symbol)} size={size} />;
+}
+
 function OptionCard({ o, api, selected, onSelect }: { o: EarnChainOption; api: EarnOption | undefined; selected: boolean; onSelect: () => void }) {
   const m = useT();
   const full = o.totalBorrowedRaw !== null && o.totalSuppliedRaw > 0n && o.totalBorrowedRaw >= o.totalSuppliedRaw;
@@ -129,7 +136,7 @@ function OptionCard({ o, api, selected, onSelect }: { o: EarnChainOption; api: E
   return (
     <button onClick={onSelect} aria-pressed={selected} className={cn("squircle flex flex-col gap-4 rounded-card bg-surface-1 p-7 text-left transition-shadow", selected && "ring-2 ring-peri")}>
       <span className="flex items-center gap-3">
-        <TokenIcon symbol={o.kind === "vault" ? "$" : o.symbol.slice(1)} size={40} />
+        <OptionIcon o={o} size={40} />
         <span>
           <span className="block text-[17px] font-semibold">{o.kind === "vault" ? m.earn.vaultName : o.symbol}</span>
           <span className="block text-[13px] text-fg-2">{o.kind === "vault" ? m.earn.vaultSub : m.earn.marketSub}</span>
