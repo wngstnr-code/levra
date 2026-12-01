@@ -8,6 +8,7 @@ import { useConfig, useReadContract } from "wagmi";
 import { api } from "@/lib/api/client";
 import { useBridgeChains } from "@/lib/api/hooks";
 import { bridgeViemChain } from "@/lib/bridgeChains";
+import { withChainHold } from "@/lib/chainHold";
 import { bridgeDone, checkBridgePlan, loadBurn, runBridgePlan, runManualMint, saveBurn, UnsafePlanError, type BridgeStep } from "@/lib/bridgeTransfer";
 import { cn } from "@/lib/cn";
 import { describeError } from "@/lib/contractErrors";
@@ -66,7 +67,7 @@ export function BridgeForm({ user, direction }: { user: Address; direction: "dep
   const send = useMutation({
     mutationFn: async (p: BridgePlan) => {
       checkBridgePlan(p, { fromChainId: fromChainId!, toChainId: direction === "deposit" ? chain.id : other!.chainId, amountRaw: amount!, recipient: user });
-      return { hash: await runBridgePlan(config, user, p, setStep), plan: p, at: now };
+      return { hash: await withChainHold(() => runBridgePlan(config, user, p, setStep)), plan: p, at: now };
     },
     onSuccess: (r) => setBurn(r),
     onSettled: () => setStep(null),
@@ -77,7 +78,7 @@ export function BridgeForm({ user, direction }: { user: Address; direction: "dep
     enabled: !!burn,
     refetchInterval: (q) => (bridgeDone(q.state.data?.state) ? false : 5_000),
   });
-  const mint = useMutation({ mutationFn: () => runManualMint(config, user, burn!.plan.toChainId, status.data!.manualMint!), onSuccess: () => void status.refetch() });
+  const mint = useMutation({ mutationFn: () => withChainHold(() => runManualMint(config, user, burn!.plan.toChainId, status.data!.manualMint!)), onSuccess: () => void status.refetch() });
 
   const reset = () => {
     setBurn(null);

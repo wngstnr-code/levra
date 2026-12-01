@@ -3,6 +3,7 @@
 import { useExportWallet, usePrivy, useWallets } from "@privy-io/react-auth";
 import { useEffect, useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
+import { useChainHeld } from "@/lib/chainHold";
 import { shortAddress } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { trackStep } from "@/lib/metrics";
@@ -32,10 +33,11 @@ function PrivyWalletButton() {
   const { exportWallet } = useExportWallet();
   const { ready: walletsReady } = useWallets();
   const signIn = useSignIn();
+  const held = useChainHeld();
   const { address, chainId, isConnected, isConnecting, isReconnecting } = useAccount();
   const { switchChain, isPending: isSwitching, error: switchError } = useSwitchChain();
 
-  const onWrongChain = authenticated && isConnected && chainId !== chain.id;
+  const onWrongChain = authenticated && isConnected && !held && chainId !== chain.id;
 
   useEffect(() => {
     if (onWrongChain) switchChain({ chainId: chain.id });
