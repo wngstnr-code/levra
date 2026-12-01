@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { erc20Abi } from "viem";
-import { useAccount, useBalance, useReadContract } from "wagmi";
+import { useBalance, useReadContract } from "wagmi";
 import { apiConfigured, queryKeys, useAccountData, useMarkets } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
 import { describeError } from "@/lib/contractErrors";
@@ -29,6 +29,7 @@ import { ManageSheet } from "./ManageSheet";
 import { PositionCard, type ManageTab } from "./PositionCard";
 import { useChain, useChainHref } from "@/lib/useChain";
 import { stockOn } from "@/lib/chains";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 const MANAGE_TABS: ManageTab[] = ["add", "remove", "repay", "reduce", "close"];
 
@@ -40,7 +41,7 @@ export function PositionsView() {
   const pathname = usePathname();
   const search = useSearchParams();
   const tab = search.get("tab") === "history" ? "history" : "open";
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
   const account = useAccountData(address);
   const agentId = search.get("agent");

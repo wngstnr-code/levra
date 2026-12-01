@@ -1,10 +1,13 @@
 "use client";
 
-import { useLoginWithEmail, useLoginWithPasskey, usePrivy } from "@privy-io/react-auth";
+import { useConnectWallet, useCreateWallet, useLoginWithEmail, useLoginWithPasskey, usePrivy } from "@privy-io/react-auth";
 import { ChevronRight, Mail, ScanFace, Wallet } from "lucide-react";
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useReconnect } from "wagmi";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
+import { SignedInContext } from "@/lib/useUserAddress";
+import { walletStep } from "@/lib/walletStep";
 import { Button } from "./ui/Button";
 import { Sheet } from "./ui/Sheet";
 
@@ -12,12 +15,66 @@ const SignInContext = createContext<(() => void) | null>(null);
 
 /** Gives the rest of the app a way to open sign-in. Only mounted inside Privy, so pages never call Privy hooks without it. */
 export function PrivySignInProvider({ children }: { children: React.ReactNode }) {
+  const m = useT();
+  const { user, authenticated } = usePrivy();
+  const { connectWallet } = useConnectWallet();
+  const { createWallet } = useCreateWallet();
+  const { reconnect } = useReconnect();
   const [open, setOpen] = useState(false);
-  const show = useCallback(() => setOpen(true), []);
+  const [walletFailed, setWalletFailed] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const openSheet = useCallback(() => setOpen(true), []);
+
+  const ownLogin = useRef(false);
+  const creating = useRef(false);
+
+  const create = useCallback(() => {
+    if (creating.current) return;
+    creating.current = true;
+    createWallet()
+      .then(
+        () => setWalletFailed(false),
+        () => setWalletFailed(true),
+      )
+      .finally(() => {
+        creating.current = false;
+      });
+  }, [createWallet]);
+
+  // Privy creates wallets by itself only after its own modal, not after the email and passkey hooks of our sheet.
+  // Its login event also fires for the modal and on reload, so only a login started in our sheet counts.
+  const trackLogin = useCallback(async (login: () => Promise<unknown>) => {
+    ownLogin.current = true;
+    try {
+      await login();
+    } catch (e) {
+      ownLogin.current = false;
+      throw e;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated || !user || !ownLogin.current) return;
+    ownLogin.current = false;
+    if (walletStep(user) === "create") create();
+  }, [authenticated, user, create]);
+
+  const show = useCallback(() => {
+    const step = walletStep(user);
+    if (step === "login") openSheet();
+    else if (step === "create") create();
+    else if (step === "reconnect") reconnect();
+    else connectWallet();
+  }, [user, openSheet, create, reconnect, connectWallet]);
+
   return (
     <SignInContext.Provider value={show}>
-      {children}
-      <SignInSheet open={open} onClose={() => setOpen(false)} onReopen={show} />
+      <SignedInContext.Provider value={authenticated}>{children}</SignedInContext.Provider>
+      <SignInSheet open={open} onClose={close} onReopen={openSheet} trackLogin={trackLogin} />
+      <Sheet open={walletFailed} onClose={() => setWalletFailed(false)} title={m.signIn.walletFailedTitle}>
+        <p role="alert" className="text-sm text-fg-2">{m.signIn.walletFailed}</p>
+        <Button onClick={create}>{m.signIn.createWallet}</Button>
+      </Sheet>
     </SignInContext.Provider>
   );
 }
@@ -25,8 +82,10 @@ export function PrivySignInProvider({ children }: { children: React.ReactNode })
 /** Opens sign-in, or null when sign-in is not configured. */
 export const useSignIn = () => useContext(SignInContext);
 
+type TrackLogin = (login: () => Promise<unknown>) => Promise<void>;
+
 /** Our own front for Privy: every option calls Privy, which creates and secures the wallet. */
-function SignInSheet({ open, onClose, onReopen }: { open: boolean; onClose: () => void; onReopen: () => void }) {
+function SignInSheet({ open, onClose, onReopen, trackLogin }: { open: boolean; onClose: () => void; onReopen: () => void; trackLogin: TrackLogin }) {
   const m = useT();
   const s = m.signIn;
   const { login } = usePrivy();
@@ -49,12 +108,12 @@ function SignInSheet({ open, onClose, onReopen }: { open: boolean; onClose: () =
     <Sheet open={open} onClose={onClose} title={s.title}>
       <p className="text-sm text-fg-2">{s.sub}</p>
       {emailOpen ? (
-        <EmailForm onDone={onClose} onBack={() => setEmailOpen(false)} />
+        <EmailForm trackLogin={trackLogin} onDone={onClose} onBack={() => setEmailOpen(false)} />
       ) : (
         <div className="space-y-2">
           <Option highlight icon={<span aria-hidden className="size-4 rounded-[4px] bg-chain-base" />} title={s.baseAccount} sub={s.baseAccountSub} onClick={run(() => login({ loginMethods: ["wallet"] }))} />
           <Option icon={<Mail size={18} aria-hidden />} title={s.email} sub={s.emailSub} onClick={() => setEmailOpen(true)} />
-          <Option icon={<ScanFace size={18} aria-hidden />} title={s.passkey} sub={s.passkeySub} onClick={run(() => loginWithPasskey())} />
+          <Option icon={<ScanFace size={18} aria-hidden />} title={s.passkey} sub={s.passkeySub} onClick={run(() => trackLogin(() => loginWithPasskey()))} />
           <Option icon={<Wallet size={18} aria-hidden />} title={s.wallet} sub={s.walletSub} onClick={run(() => login({ loginMethods: ["wallet"] }))} />
         </div>
       )}
@@ -80,7 +139,7 @@ function Option({ icon, title, sub, onClick, highlight = false }: { icon: React.
   );
 }
 
-function EmailForm({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+function EmailForm({ trackLogin, onDone, onBack }: { trackLogin: TrackLogin; onDone: () => void; onBack: () => void }) {
   const m = useT();
   const s = m.signIn;
   const { sendCode, loginWithCode, state } = useLoginWithEmail();
@@ -96,7 +155,7 @@ function EmailForm({ onDone, onBack }: { onDone: () => void; onBack: () => void 
     try {
       if (!sent) await sendCode({ email: email.trim() });
       else {
-        await loginWithCode({ code: code.trim() });
+        await trackLogin(() => loginWithCode({ code: code.trim() }));
         onDone();
       }
     } catch {

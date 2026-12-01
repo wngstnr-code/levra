@@ -1,7 +1,7 @@
 "use client";
 
 import { morphoAbi } from "@levra/shared/abis";
-import { useAccount, useReadContract } from "wagmi";
+import { useReadContract } from "wagmi";
 import { queryKeys, useMarkets } from "@/lib/api/hooks";
 import { useT } from "@/lib/i18n";
 import { privyAppId } from "@/lib/privy";
@@ -21,10 +21,11 @@ import { AlertsCard } from "./AlertsCard";
 import { WalletCard } from "./WalletCard";
 import { stockOn } from "@/lib/chains";
 import { useChain } from "@/lib/useChain";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 export function SettingsView() {
   const m = useT();
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
 
   return (
@@ -40,7 +41,7 @@ export function SettingsView() {
         <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_440px]">
           <div className="flex flex-col gap-4">
             <ProtectionCard user={address} />
-            <AlertsCard user={address} />
+            <AlertsCard key={address} user={address} />
           </div>
           <div className="flex flex-col gap-4 [&>*:last-child]:flex-1">
             <AuthorizationCard user={address} />

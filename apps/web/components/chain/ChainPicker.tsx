@@ -4,13 +4,14 @@ import { ChevronDown } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { erc20Abi } from "viem";
-import { useAccount, useReadContracts } from "wagmi";
+import { useReadContracts } from "wagmi";
 import { listedStocks, webChains, type WebChain } from "@/lib/chains";
 import { useLiveChains } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { formatToken } from "@/lib/units";
 import { switchChainPath, useChain } from "@/lib/useChain";
+import { useUserAddress } from "@/lib/useUserAddress";
 import { Sheet } from "../ui/Sheet";
 
 export const chainMark: Record<WebChain["slug"], string> = { monad: "bg-monad", base: "bg-chain-base", xlayer: "bg-xlayer" };
@@ -45,7 +46,7 @@ function ChainSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const active = useChain();
   const router = useRouter();
   const pathname = usePathname();
-  const { address } = useAccount();
+  const address = useUserAddress();
   const balances = useReadContracts({
     contracts: webChains.map((c) => ({ address: c.usdc.address, abi: erc20Abi, functionName: "balanceOf" as const, args: [address!] as const, chainId: c.id })),
     query: { enabled: open && !!address },

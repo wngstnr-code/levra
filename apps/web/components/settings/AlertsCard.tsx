@@ -4,7 +4,7 @@ import type { AlertSettings, AlertSettingsUpdate, TelegramLinkResponse } from "@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Address } from "viem";
-import { api } from "@/lib/api/client";
+import { api, ApiRequestError } from "@/lib/api/client";
 import { apiConfigured, shouldRetry } from "@/lib/api/hooks";
 import { describeError } from "@/lib/contractErrors";
 import { useT } from "@/lib/i18n";
@@ -44,7 +44,21 @@ export function AlertsCard({ user }: { user: Address }) {
           </Button>
         </div>
       ) : alerts.isError ? (
-        <p className="text-sm text-down">{describeError(alerts.error, m)}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm text-down">{describeError(alerts.error, m)}</p>
+          {alerts.error instanceof ApiRequestError && alerts.error.code === "UNAUTHORIZED" && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setAuthError(null);
+                auth.clear();
+              }}
+            >
+              {m.settings.alertsSignInAgain}
+            </Button>
+          )}
+        </div>
       ) : !alerts.data ? (
         <p className="text-sm text-fg-2">{m.common.loading}</p>
       ) : (

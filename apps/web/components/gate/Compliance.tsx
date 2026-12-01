@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
-import { useAccount } from "wagmi";
 import { describeError } from "@/lib/contractErrors";
 import { useT } from "@/lib/i18n";
 import { useCompliance, type ComplianceStatus } from "@/lib/useCompliance";
@@ -10,6 +9,7 @@ import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { TermsSheet } from "./TermsSheet";
 import { useChainHref } from "@/lib/useChain";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 type Gate = {
   status: ComplianceStatus;
@@ -23,7 +23,7 @@ type Gate = {
 const GateContext = createContext<Gate>({ status: "unchecked", allowed: true, openTerms: () => {}, retry: () => {}, error: null });
 
 export function ComplianceProvider({ children }: { children: React.ReactNode }) {
-  const { address } = useAccount();
+  const address = useUserAddress();
   const c = useCompliance(address);
   const [open, setOpen] = useState(false);
   const openTerms = useCallback(() => setOpen(true), []);

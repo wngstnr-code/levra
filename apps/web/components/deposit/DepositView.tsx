@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract } from "wagmi";
+import { useReadContract } from "wagmi";
 import { api } from "@/lib/api/client";
 import { apiConfigured, useDepositTokens } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
@@ -30,6 +30,7 @@ import { QrCode } from "./QrCode";
 import { BridgeForm } from "./BridgeForm";
 import { TransferStatus } from "./TransferStatus";
 import { useChain } from "@/lib/useChain";
+import { useUserAddress } from "@/lib/useUserAddress";
 
 type Tab = "deposit" | "withdraw";
 
@@ -39,7 +40,7 @@ export function DepositView() {
   const pathname = usePathname();
   const search = useSearchParams();
   const tab: Tab = search.get("tab") === "withdraw" ? "withdraw" : "deposit";
-  const { address } = useAccount();
+  const address = useUserAddress();
   const signIn = useSignIn();
   const list = useDepositTokens();
   const saved = useSavedTransfers(address);

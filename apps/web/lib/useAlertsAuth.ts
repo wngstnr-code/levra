@@ -44,5 +44,16 @@ export function useAlertsAuth(address: Address | undefined, statement: string) {
     setSession(s);
   }, [address, config, statement, chain.id]);
 
-  return { token: current?.token ?? null, signIn };
+  /** Drops a session the service no longer accepts, so the wallet can sign in again. */
+  const clear = useCallback(() => {
+    if (!address) return;
+    try {
+      sessionStorage.removeItem(`${KEY}.${address.toLowerCase()}`);
+    } catch {
+      // Nothing was stored.
+    }
+    setSession(null);
+  }, [address]);
+
+  return { token: current?.token ?? null, signIn, clear };
 }
