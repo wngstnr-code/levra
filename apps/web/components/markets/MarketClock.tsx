@@ -1,11 +1,13 @@
 "use client";
 
-import type { SessionInfo, SessionName } from "@levra/shared/api";
+import type { ClockCheck, SessionInfo, SessionName } from "@levra/shared/api";
+import { circuitState, clockSession } from "@/lib/circuitCheck";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { calendarSession, dayProgress, segmentShare, sessionSegments } from "@/lib/sessionBar";
 import { formatDuration } from "@/lib/units";
 import { useNowSeconds } from "@/lib/useNow";
+import { CircuitMark } from "../CircuitMark";
 import { LevraIcon } from "../icons/LevraIcon";
 import { Card } from "../ui/Card";
 
@@ -13,10 +15,13 @@ const labelColor: Record<SessionName, string> = { REGULAR: "text-up!", PRE_MARKE
 const segColor: Record<string, string> = { PRE_MARKET: "bg-butter", REGULAR: "bg-up", POST_MARKET: "bg-butter", OVERNIGHT: "bg-peri" };
 
 /** The US session as a day bar with a countdown to the next weekly close or open. */
-export function MarketClock({ session: reported, info, stale = false }: { session: SessionName | null; info: Pick<SessionInfo, "nextCloseAt" | "nextOpenAt" | "closedRegime"> | null; stale?: boolean }) {
+export function MarketClock({ session: reported, info, stale = false, clockInfo }: { session: SessionName | null; info: Pick<SessionInfo, "nextCloseAt" | "nextOpenAt" | "closedRegime"> | null; stale?: boolean; clockInfo?: { updatedAt: number; clock?: ClockCheck | null } }) {
   const m = useT();
   const now = useNowSeconds();
-  const session = stale ? calendarSession(now) : reported;
+  const fromCircuit = clockSession(clockInfo, now);
+  const session = fromCircuit ?? (stale ? calendarSession(now) : reported);
+  const circuit = clockInfo?.clock;
+  const mark = fromCircuit || circuit?.matches === false ? circuitState(circuit) : null;
   const closeIn = info?.nextCloseAt && info.nextCloseAt > now ? info.nextCloseAt - now : null;
   const openIn = info?.nextOpenAt && info.nextOpenAt > now ? info.nextOpenAt - now : null;
   const closed = session === "CLOSED";
@@ -29,6 +34,7 @@ export function MarketClock({ session: reported, info, stale = false }: { sessio
         <p className={cn("label-caps", session && labelColor[session])}>{session ? m.session[session] : m.common.loading}</p>
         <p className="text-display mt-1 text-[26px] font-semibold tabular-nums">{countdown ?? "—"}</p>
         {stale && <p className="mt-1 text-xs text-caution">{m.clock.pricePaused}</p>}
+        <CircuitMark state={mark} check={circuit} className="mt-2" />
       </div>
       {!closed && (
         <div className="min-w-0 flex-1" aria-hidden>

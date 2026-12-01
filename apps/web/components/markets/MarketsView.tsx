@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useApiSession, useMarkets, apiConfigured, usePriceHistory } from "@/lib/api/hooks";
+import { useApiSession, useClockInfo, useMarkets, apiConfigured, usePriceHistory } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
 import { formatAge, formatUsdE8 } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -32,6 +32,7 @@ export function MarketsView() {
   const m = useT();
   const markets = useMarkets();
   const session = useApiSession();
+  const clockInfo = useClockInfo();
   const oracle = useOracleSnapshots();
   const now = useNowSeconds();
   const chain = useChain();
@@ -48,7 +49,7 @@ export function MarketsView() {
           <p className="mt-2 text-[15px] text-fg-2">{m.markets.subtitle}</p>
         </div>
       </div>
-      <MarketClock session={rows.find((r) => r.session)?.session ?? next?.session ?? null} info={next ?? null} stale={rows.length > 0 && rows.every((r) => r.stale)} />
+      <MarketClock session={rows.find((r) => r.session)?.session ?? next?.session ?? null} info={next ?? null} stale={rows.length > 0 && rows.every((r) => r.stale)} clockInfo={clockInfo.data} />
 
       {!loading && nothing && oracle.isError ? (
         <Card className="flex items-center gap-4">

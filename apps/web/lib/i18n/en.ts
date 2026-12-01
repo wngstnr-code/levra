@@ -583,6 +583,11 @@ export const en = {
     unknownChain: "This action is for a network the app does not offer.",
     kinds: { open: "Open a position", close: "Close or reduce a position", collateral: "Change a position" },
   },
+  circuit: {
+    checked: "Checked by TapeOut circuit",
+    differs: "The TapeOut circuit gives a different answer",
+    link: (id: number) => `Circuit ${id}`,
+  },
   gapCheck: {
     healthy: (move: string) => `Estimate: after a Monday gap like the worst one so far (${move}), this position would stay under the liquidation limit`,
     liquidated: (move: string) => `Estimate: after a Monday gap like the worst one so far (${move}), this position would be liquidated`,
