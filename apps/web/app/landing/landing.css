@@ -125,3 +125,17 @@
   }
 }
 
+/* How it works: each row prints in once it enters the screen. */
+.step-row {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.7s steps(12);
+}
+.step-row[data-on] {
+  clip-path: inset(0 0 0 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-row {
+    clip-path: none;
+    transition: none;
+  }
+}
