@@ -54,6 +54,10 @@ describe("addresses per chain", () => {
     });
   }
 
+  it("put the xStocks sanctions list at one address on Monad and X Layer", () => {
+    expect(externalByChain[MONAD_CHAIN_ID].xStocksSanctionsList).toBe(externalByChain[XLAYER_CHAIN_ID].xStocksSanctionsList);
+  });
+
   it("keep the Monad exports as they were", () => {
     expect(externalByChain[MONAD_CHAIN_ID]).toBe(external);
     expect(tokensByChain[MONAD_CHAIN_ID]).toBe(tokens);
