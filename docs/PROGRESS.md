@@ -367,6 +367,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026: D-121, Monad moves from Anchored to Chainlink's xStocks feeds (Nabil's proposal). Checked onchain: six `TokenizedEquities` feeds in Chainlink's Monad directory (no HOOD, BIL or GOOGL), the wrapped xStocks on Monad match X Layer, KyberSwap depth within 3 to 46 bps. Facts in 05, initial limits in 04, rule 8 in CLAUDE.md updated. Tasks SC-90, BE-103 and FE-102 run in parallel after the X Layer submission (7 December); the timelock makes the switch at least 3 days.
 - 27 November 2026 (later): #203 merged, so `teamSafe` is on `main` and the team Safe blocker row is removed. Next for #198: import it from `@levra/shared/addresses`.
 - 27 November 2026: PR #203 adds `teamSafe` to `packages/shared/addresses.ts` for Dharu's circuit handover (#198); the Safe read onchain on Monad, Base and X Layer is 1.5.0 with threshold 2 and the three team owners. Removed the stale CCTP blocker row: #182 merged on 25 November with the CCTP V2 addresses.
 - 26 November 2026: X-33 done. The repo is public again after a gitleaks scan of the whole history, which also unblocked CI (Actions had stopped on billing while private). New root README for judges and new readers, with the original logo. Tag `pre-base` on `eafb1d0`, the last `main` commit before the Base work (#82, 19 November). D-115: the auto-deploy key is in the GitHub environment Production (secret `VPS_DEPLOY_KEY`, vars `VPS_HOST`, `API_HOST`, `VPS_KNOWN_HOSTS`), limited to `main`; the public key went to Dharu and the private key was deleted.
