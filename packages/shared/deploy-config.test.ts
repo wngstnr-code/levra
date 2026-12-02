@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { BASE_CHAIN_ID, externalByChain, MONAD_CHAIN_ID, tokensByChain, XLAYER_CHAIN_ID } from "./addresses";
-import { findStock, type ChainlinkStock } from "./markets";
+import { findStock, monadChainlinkStocks, type ChainlinkStock } from "./markets";
 
 // The deployment configs in contracts/config must use the same addresses as this package, so there is
 // one source of truth even though Solidity cannot import TypeScript.
@@ -48,6 +48,32 @@ describe("contracts/config/monad.json", () => {
       expect(stock, m.symbol).toBeDefined();
       same(m.stock, stock!.token);
       expect(m.stockDecimals).toBe(stock!.decimals);
+    }
+  });
+});
+
+describe("contracts/config/monad-chainlink.json", () => {
+  const c = read("monad-chainlink");
+  const ext = externalByChain[MONAD_CHAIN_ID];
+
+  it("uses the shared Monad addresses", () => {
+    expect(c.chainId).toBe(MONAD_CHAIN_ID);
+    same(c.morpho, ext.morpho);
+    same(c.irm, ext.morphoAdaptiveCurveIrm);
+    same(c.usdc, tokensByChain[MONAD_CHAIN_ID].USDC.address);
+    expect(c.swapTargets.map(getAddress)).toEqual([getAddress(ext.kyberRouter)]);
+  });
+
+  it("lists a long and a short for every Monad Chainlink stock, with its token and feed", () => {
+    const symbols = Object.keys(monadChainlinkStocks).sort();
+    for (const side of ["long", "short"]) {
+      expect(c.markets.filter((m) => m.side === side).map((m) => m.symbol).sort()).toEqual(symbols);
+    }
+    for (const m of c.markets) {
+      const stock = monadChainlinkStocks[m.symbol as keyof typeof monadChainlinkStocks];
+      same(m.stock, stock.token);
+      expect(m.stockDecimals).toBe(stock.decimals);
+      same(m.feed!, stock.priceFeed);
     }
   });
 });

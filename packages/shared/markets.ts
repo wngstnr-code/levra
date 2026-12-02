@@ -133,8 +133,10 @@ export function findStock(chainId: ChainId, symbol: string): AnyStock | undefine
 const moreStocksByChain: Partial<Record<ChainId, Record<string, AnyStock>>> = { 143: monadChainlinkStocks };
 
 /**
- * `closeOnly`: a later market in the same deployment has the same symbol and side, so this one is kept for
- * closes and history only (the Anchored markets on Monad after D-121). Its opening is disabled onchain.
+ * `closeOnly`: the market is kept for closes and history only, and its opening is disabled onchain. True when
+ * a later market in the same deployment has the same symbol and side, or when the market's stock is from the
+ * chain's older list and the deployment already has markets from the newer one (every Anchored market on
+ * Monad once the Chainlink markets of D-121 are in the file, HOOD and BIL included).
  * `listMarkets` always sets it; it is optional only so older hand-built values still type check.
  */
 export type MarketInfo = DeployedMarket & { stock: AnyStock; closeOnly?: boolean };
@@ -143,13 +145,13 @@ function sameAddress(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** The stock of a market, matched by symbol and by the market's stock token. */
-function stockOfMarket(chainId: ChainId, market: DeployedMarket): AnyStock | undefined {
+/** The stock of a market, matched by symbol and by the market's stock token, and whether it is from the newer list. */
+function stockOfMarket(chainId: ChainId, market: DeployedMarket): { stock: AnyStock; newer: boolean } | undefined {
   const token = market.side === "long" ? market.collateralToken : market.loanToken;
   const lists: Record<string, AnyStock>[] = [stocksByChain[chainId], moreStocksByChain[chainId] ?? {}];
-  for (const list of lists) {
+  for (const [i, list] of lists.entries()) {
     const stock = Object.hasOwn(list, market.symbol) ? list[market.symbol] : undefined;
-    if (stock && sameAddress(stock.token, token)) return stock;
+    if (stock && sameAddress(stock.token, token)) return { stock, newer: i > 0 };
   }
   return undefined;
 }
@@ -159,11 +161,16 @@ export function listMarkets(deployment: Deployment): MarketInfo[] {
   const chainId = deployment.chainId;
   if (!isChainId(chainId)) throw new Error(`Unknown chain in deployment: ${chainId}`);
   const markets = deployment.markets;
+  const found = markets.map((market) => {
+    const match = stockOfMarket(chainId, market);
+    if (!match) throw new Error(`Unknown stock in deployment: ${market.symbol}`);
+    return match;
+  });
+  const hasNewer = found.some((f) => f.newer);
   return markets.map((market, i) => {
-    const stock = stockOfMarket(chainId, market);
-    if (!stock) throw new Error(`Unknown stock in deployment: ${market.symbol}`);
-    const closeOnly = markets.slice(i + 1).some((m) => m.symbol === market.symbol && m.side === market.side);
-    return { ...market, stock, closeOnly };
+    const { stock, newer } = found[i]!;
+    const replaced = markets.slice(i + 1).some((m) => m.symbol === market.symbol && m.side === market.side);
+    return { ...market, stock, closeOnly: replaced || (hasNewer && !newer) };
   });
 }
 
