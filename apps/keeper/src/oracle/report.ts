@@ -44,9 +44,13 @@ const percentiles = (col: string) =>
     percentile_cont(0.99) within group (order by ${col})::float as p99,
     max(${col})::float as max`);
 
-/** The report of one chain's recorded oracle writes. */
-export async function loadOracleReport(db: Db, chainId: number): Promise<OracleReport> {
-  const ou = sql`(select * from oracle_updates where chain_id = ${chainId})`;
+/**
+ * The report of one chain's recorded oracle writes. `sources` keeps only those `price_id`s, so two oracles that price
+ * one symbol (Anchored and Chainlink QQQ on Monad, D-121) are not mixed.
+ */
+export async function loadOracleReport(db: Db, chainId: number, sources?: readonly string[]): Promise<OracleReport> {
+  const only = sources ? sql` and lower(price_id) in (${sources.length > 0 ? sql.join(sources.map((s) => sql`${s.toLowerCase()}`), sql`, `) : sql`null`})` : sql``;
+  const ou = sql`(select * from oracle_updates where chain_id = ${chainId}${only})`;
   const coverage = await rows<Coverage>(
     db,
     sql`select symbol, count(*)::int as n, min(block_time) as first, max(block_time) as last
