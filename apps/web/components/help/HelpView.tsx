@@ -11,6 +11,9 @@ import { Card } from "../ui/Card";
 
 const tones = ["lime", "peri", "butter"] as const;
 
+/** The public list of every address and role, kept by the contracts owner (SC-61). */
+const CONTRACTS_DOC = "https://github.com/wngstnr-code/levra/blob/main/docs/public/contracts.md";
+
 export function HelpView() {
   const m = useT();
   const h = m.help;
@@ -137,6 +140,9 @@ export function HelpView() {
           <Card id="contracts" className="scroll-mt-28 space-y-2">
             <h2 className="text-xl font-semibold">{h.contracts}</h2>
             <p className="pb-1 text-sm text-fg-2">{h.contractsBody}</p>
+            <a className="inline-block pb-1 text-sm text-lime hover:underline" href={CONTRACTS_DOC} target="_blank" rel="noreferrer">
+              {h.contractsDoc} ↗
+            </a>
             <div className="divide-y divide-line">
               {contracts.map(([name, addr]) => (
                 <p key={name + addr} className="flex flex-wrap gap-x-4 gap-y-1 py-2.5 text-sm">
