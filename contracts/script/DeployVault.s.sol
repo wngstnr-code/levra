@@ -35,7 +35,8 @@ contract DeployVault is Script {
         vm.writeFile(path, vm.replace(json, ',"markets":', entry));
     }
 
-    /// The long markets of the deployment file in order, each with the cap the config gives its stock.
+    /// The long markets of the deployment file in order whose stock the config lists, each with the cap the
+    /// config gives its stock. Markets added later from another config (SC-90) get their caps there.
     function longMarketsAndCaps(string memory config, string memory deployment)
         public
         view
@@ -50,6 +51,7 @@ contract DeployVault is Script {
             if (keccak256(bytes(vm.parseJsonString(deployment, string.concat(at, ".side")))) != keccak256("long")) {
                 continue;
             }
+            if (!_listed(config, vm.parseJsonAddress(deployment, string.concat(at, ".collateralToken")))) continue;
             ids[count] = Id.wrap(vm.parseJsonBytes32(deployment, string.concat(at, ".marketId")));
             caps[count] = _capFor(config, vm.parseJsonString(deployment, string.concat(at, ".symbol")));
             ++count;
@@ -58,6 +60,16 @@ contract DeployVault is Script {
             mstore(ids, count)
             mstore(caps, count)
         }
+    }
+
+    function _listed(string memory config, address stock) internal view returns (bool) {
+        uint256 n = _count(config, ".markets");
+        for (uint256 i; i < n; ++i) {
+            if (vm.parseJsonAddress(config, string.concat(".markets[", vm.toString(i), "].stock")) == stock) {
+                return true;
+            }
+        }
+        return false;
     }
 
     function _capFor(string memory config, string memory symbol) internal view returns (uint256) {
