@@ -17,11 +17,12 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
   - Done when: `forge build` and `forge test` pass on your own machine and on GitHub.
   - Note: Foundry project, forge-std, morpho-blue and OpenZeppelin as submodules, `forge fmt`, a Makefile, 57 tests, and a CI workflow (format, build, fork tests, ABI freshness, package checks). The first CI run on PR 5 was green.
 
-- [~] **SC-02 · Local mainnet fork (spike)**
+- [x] **SC-02 · Local mainnet fork (spike)**
   - Do: a `make fork` command that runs Anvil as a copy of Monad at a fixed block number. Try reading Morpho, the Anchored oracle and token balances from that fork.
   - Done when: one test reads the QQQ price from the Anchored oracle and the state of one Morpho market on the fork, and how to run it is written in `contracts/README.md`. The answer to Q-17 is written in 09.
   - If it fails: write down why and propose another way before moving on to M1.
   - Note: done on 13 October 2026: `make fork` and `make deploy-fork` work with Anvil 1.8.3, the tests run on a fork with `--network monad`, and `script/e2e-long.sh` opens and closes a long on the fork. Q-17 is answered. Still to do: Dharu and Nabil run it on their machines.
+  - Note: closed on 2 December 2026 after checking the Done when: `make fork` and `make deploy-fork` are in `contracts/README.md`, the fork tests read the Anchored oracle and Morpho with `--network monad`, Q-17 is answered in 09. Teammates running it on their machines is not part of this task's Done when.
 
 - [x] **SC-03 · Interfaces, events and errors**
   - Do: write `ISessionOracle`, `IRiskManager`, `IMarginRouter`, `ILens`, the shared types, events and errors as defined in 03. Write a script that copies the ABIs to `packages/shared/abis/`.
@@ -47,29 +48,33 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
 
 ## M1. Core long
 
-- [~] **SC-10 · `SessionOracle` for long markets**
+- [x] **SC-10 · `SessionOracle` for long markets**
   - Needs: SC-03. The max age value from BE-03 is filled in at deployment, so it does not block writing the code.
   - Do: read `latestPrice` from the Anchored oracle; first check the data layout against the ABI in the block explorer; use the conservative price; scale as in 04; `snapshot()`.
   - Done when: unit tests cover scaling (one aQQQ share at $745.62 is worth 745.62 USDC according to Morpho), zero price, negative price, stale price, and a best bid of zero; a fork test reads a real price.
   - Note: written and tested: scaling, the cautious price, zero and negative price, a missing bid, staleness on both clocks (D-23). Max ages are initial proposals: 1 hour on the source quote while open, 4 days on the publish time while closed. Waiting for BE-03 data and review. Hard ages are now per market from the BE-03 data (D-35): 1 hour for QQQ and HOOD, 3 hours for BIL, 4 days while closed. Six fuzz tests in `test/OracleFuzz.t.sol` check the cautious price, the inverse relation, non-positive prices and both staleness clocks for any input.
+  - Note: closed on 2 December 2026 after checking the Done when: every case in the Done when has a unit test (`test/Risk.t.sol`, `test/OracleFuzz.t.sol`) and the fork tests read the live price; internal review SC-52 is done.
 
-- [~] **SC-11 · `RiskManager`**
+- [x] **SC-11 · `RiskManager`**
   - Needs: SC-03.
   - Do: per-market settings; `currentSoftLtv` with the market-hours rules in 04; `checkOpen`; three roles (owner, guardian, calendar poster); a stop switch for opening positions.
   - Done when: tests cover each role and its rejections; the guardian is proven to be able to only tighten; `setNextCloseAt` rejects a time in the past and a time too far ahead; the limit changes correctly in all four states (open, pre-close window, closed, unknown).
   - Note: written and tested: soft limit in all four states, the pre-close window, position cap, deviation check, the three roles, pause. Waiting for review. Added after D-31: the oracle age poster role with owner-set bounds, tested.
+  - Note: closed on 2 December 2026 after checking the Done when: roles, guardian tightening only, `setNextCloseAt` bounds and the four market states are tested; internal review SC-52 is done.
 
-- [~] **SC-12 · `MarginRouter` for long**
+- [x] **SC-12 · `MarginRouter` for long**
   - Needs: SC-10, SC-11, SC-04.
   - Do: `openLong`, `closeLong` (partial and full), `addCollateral`, `removeCollateral`; Morpho flash loan; allowlist of swap targets; fees with a hard-coded maximum; `multicall`, `permitToken`, `authorizeWithSig`; reentrancy guard; events.
   - Done when: fork tests run open, add collateral, reduce and full close against the real Morpho and KyberSwap; threats T-01, T-02, T-03, T-10, T-12 and T-17 in 07 each have a test; the router holds no tokens after each test.
   - Note: written and tested on a fork: open, add and remove collateral, partial and full close, one confirmation with two signatures, the swap target lock, the flash callback guard. Threats T-01, T-02, T-03, T-10 and T-12 have tests (`test/Security.t.sol` covers reentrancy and signature replay). T-17 is covered by measuring swap output from balances. Waiting for review. Added after D-32: `repayDebt`, tested for a partial repayment, a repayment larger than the debt, and while opening is paused.
+  - Note: closed on 2 December 2026 after checking the Done when: the fork tests and T-01, T-02, T-03, T-10, T-12 and T-17 are covered as in the note; internal review SC-52 is done.
 
-- [~] **SC-13 · `Lens`**
+- [x] **SC-13 · `Lens`**
   - Needs: SC-11.
   - Do: `getMarkets` and `getPositions` as defined in 03, including debt with accrued interest and the liquidation price.
   - Done when: the output matches direct reads from Morpho in the fork tests.
   - Note: written and tested against direct reads. Waiting for review.
+  - Note: closed on 2 December 2026 after checking the Done when: the fork tests compare its output with direct Morpho reads; internal review SC-52 is done.
 
 - [~] **SC-14 · Deployment script and first market**
   - Needs: SC-10 to SC-13.
@@ -87,17 +92,19 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
 
 ## M2. Short and Earn
 
-- [~] **SC-20 · `SessionOracle` for short markets**
+- [x] **SC-20 · `SessionOracle` for short markets**
   - Needs: SC-10.
   - Do: the reverse direction as in 04 (the higher of the price and the best ask; scale `1e56 / p8`).
   - Done when: the scaling test passes; properties 1 and 4 of `SessionOracle` in 07 have tests.
   - Note: written and tested together with SC-10. Waiting for review.
+  - Note: closed on 2 December 2026 after checking the Done when: the scaling test and `SessionOracle` properties 1 and 4 are tested; internal review SC-52 is done.
 
-- [~] **SC-21 · `MarginRouter` for short**
+- [x] **SC-21 · `MarginRouter` for short**
   - Needs: SC-12, SC-20.
   - Do: `openShort` and `closeShort` in the order given in 02; the sale proceeds are held as collateral (D-05); handling of tiny leftover stock on a full close.
   - Done when: fork tests run open, reduce and full close; a full close leaves no debt; the leftover stock reaches the user.
   - Note: written and tested on a fork with the test swapper. Also run through the live KyberSwap route with `script/e2e-short.sh`: stock bought on the exchange and lent, a short of $30 opened with $50 of margin, then closed in full with leftover stock returned and the router empty. Waiting for review.
+  - Note: closed on 2 December 2026 after checking the Done when: fork tests and the live KyberSwap run (`script/e2e-short.sh`) open, reduce and fully close a short, no debt left, leftover stock returned.
 
 - [x] **SC-22 · Markets for all stocks in scope**
   - Needs: SC-20, SC-21.
@@ -121,23 +128,26 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
 
 ## M3. Market-hours protection
 
-- [~] **SC-30 · Auto-deleverage**
+- [x] **SC-30 · Auto-deleverage**
   - Needs: SC-21.
   - Do: `setProtection`, `deleverage` with its three conditions; a keeper fee with a hard-coded maximum; who may call it (Q-08).
   - Done when: router properties 3 and 4 in 07 have tests; there is a malicious keeper test (T-04) that tries a bad price and fails; it works for long and short.
   - Note: written and tested: consent, keeper only (D-29), only above the soft limit, must lower the LTV, must trade near the oracle price, keeper fee capped at 0.30%. Also run through the live KyberSwap route with `script/e2e-protection.sh`: a long at 70.2% LTV in the pre-close window was reduced to 67.3%. Waiting for review.
+  - Note: closed on 2 December 2026 after checking the Done when: router properties 3 and 4, the malicious keeper test (T-04), long and short are tested, plus the live run with `script/e2e-protection.sh`.
 
-- [~] **SC-31 · End-to-end market-hours rule tests**
+- [x] **SC-31 · End-to-end market-hours rule tests**
   - Needs: SC-11, SC-30.
   - Do: a test that moves time forward through the pre-close window, the close and the next open, and checks the soft limit, the rejection of new positions and the `deleverage` conditions at each point.
   - Done when: the order in the "Pre-close timeline" table in 04 is proven in tests.
   - Note: `test/MarketHours.t.sol` walks one weekend in a single test: the soft limit drops four hours before the close, a new position above it is refused, the keeper reduces the protected position thirty minutes before the close, closing still works while the market is closed, and after a 5.4% gap on Monday the protected position is healthy while the unprotected one at the open limit is liquidated. Waiting for review.
+  - Note: closed on 2 December 2026 after checking the Done when: `test/MarketHours.t.sol` walks the whole pre-close timeline of 04 in one test.
 
-- [~] **SC-32 · `Liquidator`**
+- [x] **SC-32 · `Liquidator`**
   - Needs: SC-22.
   - Do: a contract that liquidates positions in our markets using the Morpho callback and a swap through KyberSwap, with no capital of its own; only the guardian address can call it; the profit goes to the team treasury.
   - Done when: fork tests make a position unhealthy (by changing the oracle price on the fork) and then liquidate it, for long and short; the ABI and address are available to Dharu.
   - Note: `Liquidator` is written and tested on a fork: a long after a 10% fall, a short after a 20% rise, refusing a loss unless told to cover it from its own float, healthy positions, keepers only, the swap target lock and the callback guard. The deployment script deploys it and records it, and `liquidatorAbi` is in `packages/shared/abis/`. Still to do: a run through the live KyberSwap route, and Dharu's bot (BE-32). Run through the live KyberSwap route with `script/e2e-liquidation.sh`: the oracle price was pushed down 12% on the fork as the Anchored operator, the position went from 70.1% to 79.7% LTV, and the liquidator brought it to 73.9% with nothing left in the contract.
+  - Note: closed on 2 December 2026 after checking the Done when: fork liquidations for a long and a short, the live KyberSwap run (`script/e2e-liquidation.sh`), `liquidatorAbi` and the address in the deployment files for Dharu.
 
 ---
 
@@ -240,11 +250,12 @@ Plan and reasons: [11-base-stocksmaxxing.md](../11-base-stocksmaxxing.md). Deadl
   - Done when: both tests pass.
   - Note: D-79 changes the plan: there is no allowlist to add to after deployment. On 19 November 2026 the router and the liquidator gained `SwapTargets`, one to three targets set in the constructor, on branch `sc/D-79-swap-targets` (`test/SwapTargets.t.sol`: limits, refusals, a swap through the second target, the liquidator). SC-75 is now: pass the three Base targets of D-80 (1inch, KyberSwap, Aero SwapRouter) to the Base deployment (SC-76), and test a long and a short through each route once BE-71 gives calldata. B20 stocks cannot move on a fork, so that test runs as a live simulation. Done on 19 November 2026: `make base-live-e2e` deploys `script/live/BaseLiveHarness.sol` inside an `eth_simulateV1` run on the live Base node, then opens and closes an NVDAc long (1inch in, Aero out) and short (KyberSwap in, 1inch out). Every position ends at zero and the router holds nothing (05). The KyberSwap public API works on Base without a key.
 
-- [~] **SC-76 · Deploy on Base**
+- [x] **SC-76 · Deploy on Base**
   - Needs: SC-71, SC-72, SC-74, SC-75.
   - Do: deploy the router, risk manager, oracle adapter, lens and liquidator; create the long markets (collateral stock, loan USDC, D-77) and the short markets (collateral USDC, loan stock) with `ChainlinkSessionOracle`, and the Earn vaults; write `deployments.base.ts`; hand ownership to the multisig on Base.
   - Done when: deployment file merged, contracts verified on Basescan, addresses in 05 and `docs/public/contracts.md`.
   - Note: part 1 written on 19 November 2026. `Deploy.s.sol` and `DeployVault.s.sol` now read `contracts/config/<chain>.json`; `config/monad.json` reproduces the live Monad plan (test), `config/base.json` holds the 16 Base markets with the SC-74 limits and the D-80 swap targets. On a Base fork the script creates all 16 markets and the MetaMorpho vault over the 8 longs; `make deploy-base-dry` simulates the whole deployment on the live chain (about 32 million gas, under 0.001 ETH) without writing a file. `packages/shared/deploy-config.test.ts` ties every config address to the shared package. Part 2 (the real deployment, Basescan verification, `deployments.base.ts`, hand over to the multisig) waits for a funded deployer on Base, the multisig addresses, and Dharu's check of SC-74. Part 2 on 22 November 2026: deployed on Base mainnet (05, PROGRESS), all 20 contracts verified on Basescan and Sourcify, `deployments.base.ts` in PR #112. #112 merged. Earn vault `0x58e732287C17922E9f071d09bC0D5bf5Dd7285b8` deployed the same day, PR #113. Left: merge #113 and the handover to the Safe (SC-55).
+  - Note: closed on 2 December 2026 after checking the Done when: deployment file merged (#112, vault #113), all 20 contracts verified on Basescan and Sourcify (router, risk manager, lens and liquidator read again on Sourcify on 2 December 2026: exact match), addresses in 05 and `docs/public/contracts.md`.
 
 - [ ] **SC-77 · Seed the short markets**
   - Needs: SC-76, X-31.
@@ -259,17 +270,19 @@ Plan and reasons: [11-base-stocksmaxxing.md](../11-base-stocksmaxxing.md). Deadl
 
 ---
 
-- [~] **SC-88 · Issuer control ABIs in the shared package**
+- [x] **SC-88 · Issuer control ABIs in the shared package**
   - Needs: request from Dharu (BE-75, BE-30), 22 November 2026.
   - Do: export to `packages/shared/abis` the Anchored compliance `isDenylisted`, Circle USDC `paused` and `isBlacklisted`, B20 `policyId` and `isPaused`, the B20 policy registry `isAuthorized`, xStock `isPaused` and `asset`, the sanctions list `isSanctioned`, and `RiskManager.calendarPoster`.
   - Done when: the keeper can import them instead of the inline ABIs in `apps/keeper/src/monitor/gates.ts` and `calendar/poster.ts`, and shared tests pass.
   - Note: PR #120 on 22 November 2026. Six interfaces in `contracts/src/interfaces/` exported by `make abis` as `anchoredComplianceAbi`, `circleTokenAbi`, `b20TokenAbi`, `b20PolicyRegistryAbi`, `xStockAbi`, `sanctionsListAbi`, plus `morphoOracleAbi` (Morpho `IOracle`). `calendarPoster` and `isKeeper` were already in `riskManagerAbi` and `marginRouterAbi`. `issuer-abis.test.ts` pins the signatures; 128 shared tests pass. Done when #120 merges.
+  - Note: closed on 2 December 2026 after checking the Done when: #120 merged and the keeper imports the exported ABIs (#128).
 
-- [~] **SC-89 · No token as swap target or spender**
+- [x] **SC-89 · No token as swap target or spender**
   - Needs: BE-94 finding 3.
   - Do: the deploy scripts refuse a swap target or spender that is USDC or a stock of the deployment, before anything is created.
   - Done when: `Deploy.s.sol` and `RedeployRouter.s.sol` check it, a test covers a bad config and every live config, and the PR is merged.
   - Note: written on 22 November 2026 on branch `sc/SC-89-swap-target-guard` (`script/SwapTargetGuard.sol`, `test/SwapTargetGuard.t.sol`, 5 tests). The full suite passes.
+  - Note: closed on 2 December 2026 after checking the Done when: #121 merged; `script/SwapTargetGuard.sol` runs in `Deploy.s.sol` and `RedeployRouter.s.sol`, `test/SwapTargetGuard.t.sol` covers a bad config and every live config.
 
 ## X. X Layer (TapeOut Accelerate)
 
