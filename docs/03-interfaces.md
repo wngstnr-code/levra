@@ -751,7 +751,7 @@ type BridgeStatusResponse = {
 
 ### Deposits of other tokens through Across (BE-76, D-120)
 
-Status: proposed by Dharu on 27 November 2026 and built as additions (06), waiting for Nabil's review. Off until `ACROSS_API_KEY` is set on the API, so nothing changes for the web app before then. CCTP above stays the way for USDC to USDC; Across is for any other token Across takes (for example ETH or USDT on Arbitrum), delivered as USDC.
+Status: proposed by Dharu on 27 November 2026 and built as additions (06). Approach agreed by Nabil on 2 December 2026; he builds the app flow once the spender and deposit contracts below are verified and in `packages/shared`. Off until `ACROSS_API_KEY` is set on the API, so nothing changes for the web app before then. CCTP above stays the way for USDC to USDC; Across is for any other token Across takes (for example ETH or USDT on Arbitrum), delivered as USDC.
 
 - `POST /v1/:chainId/bridge/across/deposit` on Monad and Base only (Across does not list X Layer), plus the Monad alias without a chain ID. `GET /v1/bridge/across/status` without a chain ID.
 - The API asks Across for an approval-funded quote with an exact approval only, so the wallet never signs typed data and nothing is posted back to Across. Send, in order: `approveReset` when it is there, `approve` (always there for a token, null only for a native token; never skip it over an existing allowance), then `deposit` with `valueRaw` of native token. Across's deposit pulls everything the allowance lets it, and `approve` sets the allowance to exactly `amountRaw`, so the deposit can never take more than asked (Across docs, read on 27 November 2026). Before signing, switch the wallet to `fromChainId`. No Levra contract or key is involved and no funds pass through us.
@@ -803,7 +803,7 @@ When a market's oracle cannot be read (Lens reports `oraclePriceE8` 0 because `s
 
 ### Trade receipts through TapeSend (BE-84, D-116)
 
-Proposal by Dharu on 25 November 2026, confirmed by Wangsit on 26 November 2026, waiting for Nabil (the app side, FE-99). Schemas in `packages/shared/api/receipts.ts`, crypto in `packages/tapeout/src/tapesend.ts` (TapeKit's TAP-10 v2 format, tested byte for byte against TapeKit's vectors).
+Proposal by Dharu on 25 November 2026, confirmed by Wangsit on 26 November 2026 and by Nabil on 2 December 2026 (the app side, FE-99). The app uses key index 0 only, so it has no way yet to rotate to a new key if the signature leaks (Known issues in PROGRESS). Schemas in `packages/shared/api/receipts.ts`, crypto in `packages/tapeout/src/tapesend.ts` (TapeKit's TAP-10 v2 format, tested byte for byte against TapeKit's vectors).
 
 1. The wallet signs the receipt key text (below) once with `personal_sign`. The app derives an X25519 key pair from the signature with `deriveReceiptKey` and keeps only the public key outside the browser. The same wallet always gets the same key, so a new device signs again instead of moving a key. EOA wallets only: a smart wallet's signature is not deterministic.
 2. `PUT /v1/receipts/key` with `{ publicKey, keyIndex }`: `publicKey` is the 32-byte X25519 public key as `0x` hex, `keyIndex` 0 to 65535 (0 unless the user rotated). The API refuses a key that is not a valid X25519 point (400 `BAD_REQUEST`). `GET` answers `{ key: { publicKey, keyIndex } | null, sender }` and `DELETE` removes the key; with no key the wallet gets no receipts.
@@ -854,7 +854,7 @@ The key is HKDF-SHA256 over the 64 bytes r ‖ s of the signature (s normalized 
 
 ### TapeOut circuit answers on X Layer (BE-83, BE-86, D-117)
 
-Proposal by Dharu on 26 November 2026, waiting for Nabil (FE-83). Added only: three optional fields, sent on `/v1/196/...` and absent on the other chains. Soft layer only (D-55): no contract and no hard limit reads a circuit, and a circuit answer never replaces the API's own numbers. Schemas in `packages/shared/api/circuits.ts`.
+Proposal by Dharu on 26 November 2026, agreed by Nabil on 2 December 2026 (FE-83). Added only: three optional fields, sent on `/v1/196/...` and absent on the other chains. Soft layer only (D-55): no contract and no hard limit reads a circuit, and a circuit answer never replaces the API's own numbers. Schemas in `packages/shared/api/circuits.ts`.
 
 The circuits belong to Levra's processor on X Layer, `xlayerTapeout.processor` in `packages/shared` (`0x4D5Bf68e1362046B0281b9bA678345b7FD2aAa5c`). Anyone reads one with `eval(circuitId, input)` on that contract, no wallet needed:
 
@@ -878,7 +878,7 @@ type RiskCheck = CircuitRef & {
 
 // QuoteOpenResponse.preview.circuitGapCheck: the risk circuit after the move of gapScenarios[0].
 type GapCheck = CircuitRef & {
-  moveBps: number;           // the same move as gapScenarios[0].moveBps
+  moveBps: number;           // the same move as gapScenarios[0].moveBps (the only and worst scenario)
   healthyAfterGap: boolean;
   matches: boolean;
 };
@@ -896,6 +896,8 @@ type ClockCheck = CircuitRef & {
 - Each field is null on X Layer when the circuit gives no answer: no circuit holds the market's limits, the market has no oracle price, an amount does not fit in 80 bits, or the read failed or took longer than 5 seconds (initial proposal). The app then shows the API's numbers without the "checked by TapeOut circuit" mark.
 - When `matches` is false the app shows the API's numbers and says the circuit disagrees; it never shows the mark.
 - The gap check moves the collateral value by `moveBps` (a long's stock value moves with the price; a short's USDC buys `1 / (1 + move)` as much stock) and keeps the debt. `healthyAfterGap` is Morpho's rule (at or under the hard limit), so an LTV exactly at the hard limit counts as healthy, while `gapScenarios[0].liquidated` counts it as liquidated.
+- `gapScenarios` holds at most one entry, and `gapScenarios[0]` is always the worst weekend or holiday move against the position in five years (a drop for a long, a rise for a short, `gapScenarios` in `packages/shared/gaps.ts`). The gap check and the app's circuit mark compare against it. It is empty without debt or gap data, and then `circuitGapCheck` is null.
+- `clock` comes only from `GET /v1/196/session`. The `session` event of `/v1/196/stream` sends `SessionInfo` without `clock`, so the app reads the clock with its own query.
 - `SessionInfo.session` stays the oracle's session, which the contracts use. `clock` is the calendar's answer from the circuit. They can differ around the weekly freeze; the app may label the market from `clock` while the oracle's price is stale.
 
 ### More data shapes
