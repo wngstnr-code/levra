@@ -258,7 +258,8 @@ Still not verified (BE-05): a real deposit; whether a partner token removes the 
 | Approval flow | With `capabilities` approve and send only, the quote ends with an `approve_token` (`id: "approval"`, maybe after an `approval-reset` to 0 for USDT-like tokens) and a `send_transaction` with `id: "prefunded-store"`, the deposit. Nothing is posted back | From the docs, not from a live quote |
 | Allowance | The deposit pulls everything the allowance lets it. The default approval is unlimited; `authorizationPolicy.approvalAmount: "exact"` asks for exactly the amount | From the docs |
 | Deadline | The deposit must land before `originValidUntil` | From the docs |
-| Contracts | The `spender` and the deposit's `to` are not in the docs for this flow (`0x998d...e707` appears as the spender in their Arbitrum examples) | Not verified |
+| Contracts | The `spender` and the deposit's `to` are not in the docs for the new flow (`0x998d...e707` appears as the spender in their Arbitrum examples) | Not verified for `/v1/quotes` |
+| SpokePool, older flow | On 2 December 2026 the keyless `/swap/approval` quoted 50 USDC from Arbitrum into Monad (49.995 out) and into Base (49.992 out). Both had the spender and the transaction `to` equal to `0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A`, the Arbitrum SpokePool in Across's own list (`across-protocol/contracts`, `broadcast/deployed-addresses.md`). The same list gives the SpokePool on Base `0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64` and on Monad `0xd2ecb3afe598b746F8123CaE365a598DA831A449`, and `SpokePoolPeriphery` `0x4E9eF0a5fe749079Dd11e68AAd5d75FCcfaAf9Af` on both | Verified against Across's repo for the older flow. Whether `/v1/quotes` uses the same contracts is checked with the first keyed quote |
 
 The older `/swap/approval` endpoints answer without a key but are deprecated; Across's docs say not to build on them.
 
