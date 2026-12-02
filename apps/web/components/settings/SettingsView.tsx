@@ -101,7 +101,7 @@ function ProtectionCard({ user }: { user: `0x${string}` }) {
         ))}
       </div>
       {chain.deployment.markets.map((mk) => {
-        const stock = stockOn(chain, mk.symbol);
+        const stock = stockOn(chain, mk.symbol, mk.marketId);
         const api = markets.data?.markets.find((x) => x.marketId === mk.marketId);
         const name = m.protection.market(stock?.tokenSymbol ?? mk.symbol, mk.side === "long" ? m.trade.long : m.trade.short);
         return (

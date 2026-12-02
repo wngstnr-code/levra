@@ -53,12 +53,12 @@ export function ManageSheet({
   initialFraction?: number;
 }) {
   const noPrice = hasNoPrice(position.oraclePriceE8);
-  const mult = useUiMultiplier(position.symbol);
+  const mult = useUiMultiplier(position.symbol, position.marketId);
   const { tabs, tab } = manageTabs(TABS, noPrice, asked);
   const chain = useChain();
   const m = useT();
   const flow = useTxFlow();
-  const stock = stockOn(chain, position.symbol)!;
+  const stock = stockOn(chain, position.symbol, position.marketId)!;
   const long = position.side === "long";
   const usdc = { address: chain.usdc.address, decimals: chain.usdc.decimals, symbol: "USDC" };
   const stk = { address: stock.token, decimals: stock.decimals, symbol: stock.tokenSymbol };

@@ -23,12 +23,12 @@ const base: HistoryItem = {
 
 describe("historySentence", () => {
   it("explains an open long with amount, price and fee", () => {
-    expect(historySentence(base, en, stockOf)).toBe("Bought 0.2691 aQQQ at $743.20 for $200.00. Fee $0.20.");
+    expect(historySentence(base, en, stockOf)).toBe("Bought 0.2691 wQQQx at $743.20 for $200.00. Fee $0.20.");
   });
 
   it("explains a liquidation", () => {
     const item = { ...base, type: "liquidation" as const, usdAmountRaw: "100000000", stockAmountRaw: "145000000000000000" };
-    expect(historySentence(item, en, stockOf)).toBe("Price hit the liquidation price. $100.00 of debt was repaid with 0.1450 aQQQ.");
+    expect(historySentence(item, en, stockOf)).toBe("Price hit the liquidation price. $100.00 of debt was repaid with 0.1450 wQQQx.");
   });
 
   it("explains a close with realized P&L", () => {
@@ -39,6 +39,6 @@ describe("historySentence", () => {
 
 describe("historySentence with a share multiplier", () => {
   it("shows Base share units", () => {
-    expect(historySentence(base, en, stockOf, () => "2000000000000000000")).toContain("0.5382 aQQQ");
+    expect(historySentence(base, en, stockOf, () => "2000000000000000000")).toContain("0.5382 wQQQx");
   });
 });

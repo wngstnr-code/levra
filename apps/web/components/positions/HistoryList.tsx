@@ -77,10 +77,10 @@ export function HistoryList({ address }: { address: Address }) {
 }
 
 function Row({ item }: { item: HistoryItem }) {
-  const mult = useUiMultiplier(item.symbol);
+  const mult = useUiMultiplier(item.symbol, item.marketId);
   const chain = useChain();
   const m = useT();
-  const stock = stockOn(chain, item.symbol);
+  const stock = stockOn(chain, item.symbol, item.marketId);
   const [sharing, setSharing] = useState(false);
   const txUrl = `${chain.explorer}/tx/${item.txHash}`;
   const card = item.type === "close" || item.type === "reduce" ? closedCardData(item, stock?.tokenSymbol ?? item.symbol, chain.name, { exit: m.share.exit, closed: m.share.closedOn }, formatLocal(item.timestamp)) : null;
@@ -98,7 +98,7 @@ function Row({ item }: { item: HistoryItem }) {
             {item.side ? ` ${item.side === "long" ? m.trade.long : m.trade.short}`.toLowerCase() : ""}
           </span>
         </div>
-        <p className="mt-1 text-sm text-fg-2">{historySentence(item, m, (sym) => stockOn(chain, sym), () => mult)}</p>
+        <p className="mt-1 text-sm text-fg-2">{historySentence(item, m, (sym) => stockOn(chain, sym, item.marketId), () => mult)}</p>
       </div>
       <div className="shrink-0 text-right text-[13px]">
         <p className="text-fg-2">{formatLocal(item.timestamp)}</p>
