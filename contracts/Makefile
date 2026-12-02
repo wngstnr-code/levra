@@ -77,6 +77,12 @@ close-all-monad:
 set-roles-monad:
 	CONFIRM=$(CONFIRM) ./script/mainnet-set-roles.sh
 
+add-markets-monad-dry:
+	DEPLOY_ENV=monad DEPLOY_CONFIG=config/monad-chainlink.json forge script script/AddMarkets.s.sol --network monad --rpc-url $(RPC)
+
+add-markets-monad:
+	@DEPLOY_ENV=monad DEPLOY_CONFIG=config/monad-chainlink.json forge script script/AddMarkets.s.sol --network monad --rpc-url $(RPC) --private-key $(DEPLOYER_PRIVATE_KEY) --broadcast --slow
+
 deploy-monad:
 	@DEPLOY_ENV=monad DEPLOY_CONFIG=config/monad.json forge script script/Deploy.s.sol --network monad --rpc-url $(RPC) --private-key $(DEPLOYER_PRIVATE_KEY) --broadcast --slow
 
@@ -100,4 +106,4 @@ xlayer-fork-e2e: build
 deploy-base:
 	@DEPLOY_ENV=base DEPLOY_CONFIG=config/base.json forge script script/Deploy.s.sol --network optimism --rpc-url $(BASE_RPC) --private-key $(DEPLOYER_PRIVATE_KEY) --broadcast --slow
 
-.PHONY: xlayer-fork-e2e redeploy-router-monad base-live-e2e deploy-base-dry deploy-base build test invariants slither gas fmt abis fork deploy-fork deploy-vault-fork deploy-monad deploy-vault-monad first-long-monad first-short-monad first-run-monad first-earn-monad close-all-monad set-roles-monad
+.PHONY: add-markets-monad-dry add-markets-monad xlayer-fork-e2e redeploy-router-monad base-live-e2e deploy-base-dry deploy-base build test invariants slither gas fmt abis fork deploy-fork deploy-vault-fork deploy-monad deploy-vault-monad first-long-monad first-short-monad first-run-monad first-earn-monad close-all-monad set-roles-monad
