@@ -86,7 +86,7 @@ A task is not done until its docs are updated.
 - User funds stay in the user's own Morpho position. Our contracts never hold funds between transactions.
 - Closing, reducing and adding collateral can never be paused.
 - Auto-deleverage is opt-in per user and per market.
-- The hard limit uses the issuer's official oracle only: Anchored on Monad, Chainlink's Coinbase feed on Base (D-49), the Morpho xStocks feed on X Layer (D-56). DEX prices are used only in the soft layer.
+- The hard limit uses the issuer's official oracle only: Chainlink's xStocks feeds on Monad (D-121; the old Anchored markets stay for closes), Chainlink's Coinbase feed on Base (D-49), the Morpho xStocks feed on X Layer (D-56). DEX prices are used only in the soft layer.
 - All limits in `docs/04-risk-rules.md` are initial proposals. Do not present them as tested or safe.
 - Mark facts honestly: verified, not verified, or initial proposal. Never state a not-verified item as fact.
 
