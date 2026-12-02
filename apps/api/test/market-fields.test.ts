@@ -157,11 +157,20 @@ describe("Monad after D-121", () => {
   });
 
   it("names QQQ by its newest market and keeps the close-only market listed, without a DEX mid against its old price", async () => {
-    const body = (await (await app.request("/v1/markets/QQQ")).json()) as { stockToken: string; markets: { marketId: string; oracleKind: string; dexMidPriceE8: string | null }[] };
+    const body = (await (await app.request("/v1/markets/QQQ")).json()) as { stockToken: string; markets: { marketId: string; oracleKind: string; dexMidPriceE8: string | null; closeOnly: boolean }[] };
     expect(body.stockToken).toBe(monadChainlinkStocks.QQQ.token);
-    expect(body.markets.map((m) => [m.oracleKind, m.dexMidPriceE8])).toEqual([
-      ["anchored", null],
-      ["chainlink", "9100000000"],
+    expect(body.markets.map((m) => [m.oracleKind, m.dexMidPriceE8, m.closeOnly])).toEqual([
+      ["anchored", null, true],
+      ["chainlink", "9100000000", false],
+    ]);
+  });
+
+  it("marks only the replaced markets close-only in the market list (BE-104)", async () => {
+    const body = marketsResponse.parse(await (await app.request("/v1/markets")).json());
+    expect(body.markets.map((m) => [m.symbol, m.oracleKind, m.closeOnly])).toEqual([
+      ["QQQ", "anchored", true],
+      ["QQQ", "chainlink", false],
+      ["NVDA", "chainlink", false],
     ]);
   });
 });

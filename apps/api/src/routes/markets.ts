@@ -61,6 +61,7 @@ export function toApiMarket(m: MarketState, dexMidE8?: bigint, haltReasons: stri
     uiMultiplierWad: m.uiMultiplierWad === null ? null : m.uiMultiplierWad.toString(),
     tokenPaused: m.tokenPaused,
     haltReasons,
+    closeOnly: m.info.closeOnly ?? false,
   };
 }
 

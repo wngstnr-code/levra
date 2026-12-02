@@ -517,11 +517,13 @@ type Market = {
   supplyApyWad: string;
 
   // BE-70: always sent; optional in the zod schema until the web app reads them (FE-70)
-  oracleKind?: "anchored" | "chainlink"; // Anchored on Monad, Chainlink on Base and X Layer
+  oracleKind?: "anchored" | "chainlink"; // Chainlink on every chain; Anchored only on the close-only Monad markets (D-121)
   uiMultiplierWad?: string | null; // B20 stock tokens on Base: the token's uiMultiplier() (1e18 = 1, dividends raise it); share units shown to users = raw amount x this; null where the token has none
   tokenPaused?: boolean;      // the issuer paused the stock token; false where the chain has no pause flag
   // BE-75: always sent (empty without a database); optional in the zod schema until the web app reads it
   haltReasons?: string[];     // issuer controls the team monitor sees blocking this market now, one plain sentence each: a pause of this stock, or a pause or blocklist covering the chain (USDC, Morpho, our router, liquidator or vault); opening, closing or liquidating may fail while not empty
+  // BE-104: always sent; optional in the zod schema until the web app reads it (FE-102)
+  closeOnly?: boolean;        // kept for closes and history only, because a newer market took over its stock (the Anchored markets on Monad, D-121); hide it from the markets to open, keep it where the user has a position. From the deployment file (`listMarkets`), so true before the timelock disables opening onchain
 };
 
 type QuoteOpenRequest = {
