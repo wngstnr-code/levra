@@ -152,7 +152,7 @@ The rules below come from a third-party copy of the competition rules. Check the
 | Track | 01, Onchain Finance & Trading |
 | Submission deadline | 13 October 2026 at 23:59 ET, which is 14 October 2026 at 10:59 WIB |
 | Judging | 14 to 27 October 2026 |
-| Announcement | 3 November 2026 |
+| Announcement | 11 November 2026 |
 | Criteria | Five, each 20%: product quality and completeness, technical excellence, use of Monad, fit with the track, innovation and impact |
 | Matching bounties | Aurora Intents ($5,000), Envio ($1,000) and Privy ($5,000). Not decided yet (Q-13) |
 
