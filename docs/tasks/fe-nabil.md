@@ -390,3 +390,12 @@ The design lives in a Pencil file kept by Nabil (`levra.pen`), with dark and lig
   - Do: add `rabby_wallet` and `detected_ethereum_wallets` to Privy's `walletList`, so Rabby and any other installed browser wallet show up.
   - Done when: Rabby appears in the Privy sign-in list in a browser that has it.
   - Note: done on 25 November 2026 (`fe/FE-98-rabby`).
+
+## M. Monad on Chainlink (D-121)
+
+Move Monad from Anchored to Chainlink's xStocks feeds. SC-90, BE-103 and FE-102 run in parallel after the X Layer submission (7 December 2026). Facts: 05, "Monad: Chainlink xStocks feeds". Limits: 04, "Monad limits on Chainlink".
+
+- [ ] **FE-102 · Monad on Chainlink in the app**
+  - Needs: D-121. BE-103 for the API answers (the markets, prices and sessions come from the API).
+  - Do: Monad shows the new wrapped xStocks markets (icons, names, labels); the market clock on Monad uses the Chainlink session as on Base and X Layer (replaces the FE-96 workaround); the old Anchored markets show as close only; copy, Help and the risk disclosure draft no longer say Anchored prices Monad, except where they explain the old markets.
+  - Done when: `/monad/markets` shows the new markets, an open position on an old market can still be closed from the app, and no screen calls Anchored the Monad price source.
