@@ -12,7 +12,7 @@ Status on 2 December 2026: staging. The contracts are live with small position c
 | Previous `MarginRouter` | [`0xa3F19ac30Be34028D9a0CaAcaF00c0b7295Fc2E6`](https://monadscan.com/address/0xa3F19ac30Be34028D9a0CaAcaF00c0b7295Fc2E6) | The router from 13 October 2026. It still works, so positions opened through it can be closed through either router |
 | `RiskManager` | [`0xe8A2088020Ea61B77e33Df953abcc4004d9FC74F`](https://monadscan.com/address/0xe8A2088020Ea61B77e33Df953abcc4004d9FC74F) | Holds the soft limits and checks every new position |
 | `Lens` | [`0x92Da4B8c28FE980aAd902b0824aef5D90d6BCBF7`](https://monadscan.com/address/0x92Da4B8c28FE980aAd902b0824aef5D90d6BCBF7) | Read-only view of positions and markets |
-| Timelock | [`0xf1F6C17660Fa513A42565746a73C654886bd14Dd`](https://monadscan.com/address/0xf1F6C17660Fa513A42565746a73C654886bd14Dd) | Becomes the owner after a 2 day delay, controlled by the team multisig |
+| Timelock | [`0xf1F6C17660Fa513A42565746a73C654886bd14Dd`](https://monadscan.com/address/0xf1F6C17660Fa513A42565746a73C654886bd14Dd) | Owns the contracts since 25 November 2026. Only the team multisig can use it, and every action waits 2 days |
 | `Liquidator` | [`0x56d40aCD99F1537f2ecfCD6ba7B1E879F9aaFd39`](https://monadscan.com/address/0x56d40aCD99F1537f2ecfCD6ba7B1E879F9aaFd39) | Liquidates unhealthy positions on Morpho |
 
 Markets for new positions since D-121 (2 December 2026), priced by Chainlink's xStocks feeds through `ChainlinkSessionOracle`, all on Morpho (`0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee`). They open for new positions once the team Safe executes the timelock batch, from 4 December 2026 08:50 UTC:
@@ -45,7 +45,7 @@ The USDC vault for lenders:
 
 | Contract | Address | What it does |
 |---|---|---|
-| `Levra USDC` (`lvUSDC`) | [`0xfB99A7E3f5571baA363d67F7823bb354cfd95447`](https://monadscan.com/address/0xfB99A7E3f5571baA363d67F7823bb354cfd95447) | Takes USDC deposits and lends them to the three long markets |
+| `Levra USDC` (`lvUSDC`) | [`0xfB99A7E3f5571baA363d67F7823bb354cfd95447`](https://monadscan.com/address/0xfB99A7E3f5571baA363d67F7823bb354cfd95447) | Takes USDC deposits and lends them to the first three long markets (QQQ, HOOD and BIL, Anchored) |
 
 The machine-readable list is [`contracts/deployments/monad.json`](../../contracts/deployments/monad.json).
 
