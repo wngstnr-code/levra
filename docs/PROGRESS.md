@@ -44,7 +44,7 @@ Refresh with the command above.
 
 | Area | Owner | Total | Done | In progress |
 |---|---|---|---|---|
-| Smart contracts | Wangsit | 30 | 9 | 16 |
+| Smart contracts | Wangsit | 50 | 34 | 9 |
 | Backend | Dharu | 69 | 48 | 21 |
 | Frontend | Nabil | 59 | 17 | 35 |
 | Shared tasks | All three | 16 | 1 | 6 |
@@ -383,6 +383,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night): went through my open tasks against their Done when and closed SC-02, SC-10 to SC-13, SC-20, SC-21, SC-30 to SC-32, SC-76, SC-88, SC-89 and X-21 (evidence in each note). Still open for a reason: SC-14 (Dharu and Nabil have not run `make fork`), SC-86 (no Base stale close test yet, audit scope waits for SC-53), SC-87 (no real close through the new router yet), SC-83 (router verification on the OKX explorer), X-01 (`main` has no branch protection, so CI is not required), X-03 (Dharu's and Nabil's Safe owner keys have sent no transaction on Monad).
 - 2 December 2026 (night): the team Safe scheduled the SC-90 batch, `isOperationPending` true onchain; execute with `deployments/monad-sc90-execute.json` from 4 December 2026 08:50:55 UTC (15:50 WIB).
 - 2 December 2026 (evening): SC-90 broadcast from my terminal (`make add-markets-monad`): 8 `ChainlinkSessionOracle` and 8 Morpho markets on Monad, blocks 127246714 to 127246807, 0.8236 MON, all successful (hashes above). Checked onchain: each Morpho market uses its new oracle, each oracle reads its feed and token. The Safe files (`deployments/monad-sc90-schedule.json`, `-execute.json`) simulated on a fork as the Safe: execute reverts before 48 hours, after it the 8 new markets are enabled with the 04 limits and the 5 Anchored ones are disabled with their limits unchanged. Next: the Safe signs the schedule, executes after 48 hours; #218 then #217 merge.
 - 2 December 2026 (later): SC-90 built. #217: `config/monad-chainlink.json` (wQQQx, wNVDAx, wSPYx, wTSLAx, long and short), `script/AddMarkets.s.sol` (oracles and Morpho markets from the deployer, then one timelock batch for the Safe that enables them and disables opening on the five Anchored markets, written as Safe Transaction Builder files), 6 fork tests, full Monad suite 148 passed, mainnet dry run 16 transactions. wTSLAx verified on Monad (05). #218 (`interface`): `monadChainlinkStocks`, `listMarkets` by stock token and `closeOnly`, waiting for Dharu and Nabil. Next: merge #218, then #217, then the broadcast from my terminal (deployer holds 1.23 MON, top up first), then the Safe schedule and execute 48 hours later.
