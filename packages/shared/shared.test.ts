@@ -129,6 +129,19 @@ describe("deployment", () => {
     expect(listMarkets(parseDeployment(sample)).every((m) => !m.closeOnly)).toBe(true);
   });
 
+  it("marks every Anchored market close only once a Chainlink market is in the file, not just a replaced symbol", () => {
+    const hood = { ...sample.markets[0], symbol: "HOOD", collateralToken: tokens.aHOOD.address };
+    const nvda = {
+      ...sample.markets[0],
+      symbol: "NVDA",
+      marketId: `0x${"cd".repeat(32)}`,
+      collateralToken: monadChainlinkStocks.NVDA.token,
+    };
+    const [old, next] = listMarkets(parseDeployment({ ...sample, markets: [hood, nvda] })) as [MarketInfo, MarketInfo];
+    expect(old.closeOnly).toBe(true);
+    expect(next.closeOnly).toBe(false);
+  });
+
   it("matches the stock by its token, not by the symbol alone", () => {
     const wrongToken = { ...sample, markets: [{ ...sample.markets[0], collateralToken: tokens.aHOOD.address }] };
     expect(() => listMarkets(parseDeployment(wrongToken))).toThrow();
@@ -144,8 +157,27 @@ describe("deployment", () => {
     expectAllMarketsInScope(readDeployment(forkFile));
   });
 
-  it("bundles the Monad mainnet deployment", () => {
-    expectAllMarketsInScope(monadDeployment);
+  it("bundles the Monad mainnet deployment: the Anchored markets close only, the Chainlink ones open (D-121)", () => {
+    const markets = listMarkets(monadDeployment);
+    expect(monadDeployment.chainId).toBe(143);
+    expect(markets.filter((m) => m.closeOnly).map((m) => `${m.stock.tokenSymbol} ${m.side}`)).toEqual([
+      "aQQQ long",
+      "aHOOD long",
+      "aBIL long",
+      "aQQQ short",
+      "aHOOD short",
+    ]);
+    const open = markets.filter((m) => !m.closeOnly);
+    for (const side of ["long", "short"] as const) {
+      expect(open.filter((m) => m.side === side).map((m) => m.stock.tokenSymbol)).toEqual(["wQQQx", "wNVDAx", "wSPYx", "wTSLAx"]);
+    }
+    for (const market of markets) {
+      const stockSide = market.side === "long" ? market.collateralToken : market.loanToken;
+      const quoteSide = market.side === "long" ? market.loanToken : market.collateralToken;
+      expect(stockSide).toBe(market.stock.token);
+      expect(quoteSide).toBe(tokens.USDC.address);
+    }
+    expect(findMarket(monadDeployment, "QQQ", "long").stock.tokenSymbol).toBe("wQQQx");
     expect(monadDeployment.router).toBe("0xf5585feA7aeDC5e148201052f73139111810aA88");
     expect(monadDeployment.previousRouters).toEqual(["0xa3F19ac30Be34028D9a0CaAcaF00c0b7295Fc2E6"]);
     expect(monadDeployment.usdcVault).toBe("0xfB99A7E3f5571baA363d67F7823bb354cfd95447");
@@ -184,6 +216,7 @@ describe("deployment", () => {
   });
 });
 
+/** The file `make deploy-fork` writes from config/monad.json: the five Anchored markets. */
 function expectAllMarketsInScope(deployment: Deployment) {
   const markets = listMarkets(deployment);
   expect(deployment.chainId).toBe(143);
