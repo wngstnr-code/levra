@@ -9,6 +9,8 @@ const id = (n: string) => `0x${n.repeat(64)}`;
 
 function market(symbol: string, name: string, token: string, side: "long" | "short", o: { price: string; lltv: string; soft: string; closed: string; lev: number; cap: string; dev: number }) {
   return {
+    // HOOD and BIL left Monad with D-121: the API keeps their markets for closes only.
+    closeOnly: symbol === "HOOD" || symbol === "BIL",
     symbol,
     name,
     stockToken: token,

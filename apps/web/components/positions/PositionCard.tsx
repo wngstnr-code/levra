@@ -25,10 +25,10 @@ import { pnlWithPercent } from "@/lib/shareCard";
 export type ManageTab = "add" | "remove" | "repay" | "reduce" | "close";
 
 export function PositionCard({ p, onManage, protectionControl, openSoftWad }: { p: Position; onManage: (tab: ManageTab) => void; protectionControl: React.ReactNode; openSoftWad?: string }) {
-  const mult = useUiMultiplier(p.symbol);
+  const mult = useUiMultiplier(p.symbol, p.marketId);
   const chain = useChain();
   const m = useT();
-  const stock = stockOn(chain, p.symbol);
+  const stock = stockOn(chain, p.symbol, p.marketId);
   const long = p.side === "long";
   const ltvShare = wadRatio(p.ltvWad, p.lltvWad);
   const tone = p.overSoftLimit ? (ltvShare > 0.95 ? "down" : "caution") : "up";

@@ -19,11 +19,23 @@ describe("web chains", () => {
   });
 
   it("reads stocks and markets from the chain's own lists", () => {
+    const base = webChainBySlug("base")!;
+    expect(stockOn(base, "META")?.tokenSymbol).toBe("METAc");
+    expect(stockOn(base, "NOPE")).toBeNull();
+  });
+
+  it("offers only the markets that take new positions, and keeps the old ones for closes (D-121)", () => {
     const monad = webChainBySlug("monad")!;
-    expect(stockOn(monad, "QQQ")?.tokenSymbol).toBe("aQQQ");
-    expect(stockOn(monad, "NVDA")).toBeNull();
-    expect(deployedMarketOn(monad, "QQQ", "long")).not.toBeNull();
-    expect(listedStocks(monad).map((s) => s.symbol)).toEqual(["QQQ", "HOOD", "BIL"]);
+    expect(listedStocks(monad).map((s) => s.symbol)).toEqual(["QQQ", "NVDA", "SPY", "TSLA"]);
+    expect(stockOn(monad, "QQQ")?.tokenSymbol).toBe("wQQQx");
+    const open = deployedMarketOn(monad, "QQQ", "long")!;
+    expect(open.closeOnly).toBe(false);
+    const old = monad.markets.find((m) => m.symbol === "QQQ" && m.side === "long" && m.closeOnly)!;
+    expect(stockOn(monad, "QQQ", old.marketId)?.tokenSymbol).toBe("aQQQ");
+    expect(stockOn(monad, "QQQ", open.marketId)?.tokenSymbol).toBe("wQQQx");
+    expect(deployedMarketOn(monad, "HOOD", "long")).toBeNull();
+    expect(stockOn(monad, "HOOD")?.tokenSymbol).toBe("aHOOD");
+    expect(stockSymbolOf(monad, "aQQQ")).toBe("QQQ");
   });
 
   it("finds the stock behind every listed token on each chain", () => {

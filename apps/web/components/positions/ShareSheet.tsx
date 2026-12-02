@@ -104,7 +104,7 @@ export function ShareSheet({ data, link, text, fileName, note, open, onClose }: 
 export function PositionShareSheet({ position, open, onClose }: { position: Position; open: boolean; onClose: () => void }) {
   const m = useT();
   const chain = useChain();
-  const stock = stockOn(chain, position.symbol);
+  const stock = stockOn(chain, position.symbol, position.marketId);
   const data = shareCardData(position, stock?.tokenSymbol ?? position.symbol, chain.name);
   const link = typeof window !== "undefined" ? `${window.location.origin}${chainPath(chain, `/markets/${position.symbol}`)}` : "";
   const text = m.share.post(data.tokenSymbol, position.side === "long" ? m.trade.long : m.trade.short, data.moveText);

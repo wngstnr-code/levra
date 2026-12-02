@@ -65,7 +65,7 @@ export function TradeView() {
   const signIn = useSignIn();
   const markets = useMarkets();
   const oracle = useOracleSnapshots();
-  const market = markets.data?.markets.find((x) => x.symbol === symbol && x.side === side) ?? null;
+  const market = markets.data?.markets.find((x) => x.symbol === symbol && x.side === side && !x.closeOnly) ?? null;
   const snap = oracle.snapshots[symbol];
   const chainLimits = useChainLimits(symbol, side);
 

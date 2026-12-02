@@ -29,7 +29,7 @@ export function HelpView() {
     [h.names.lens, deployment.lens],
     ...(deployment.liquidator ? ([[h.names.liquidator, deployment.liquidator]] as [string, string][]) : []),
     ...(deployment.usdcVault ? ([[h.names.vault, deployment.usdcVault]] as [string, string][]) : []),
-    ...deployment.markets.map((mk) => [h.sessionOracle(stockOn(chain, mk.symbol)?.tokenSymbol ?? mk.symbol, mk.side === "long" ? m.trade.long : m.trade.short), mk.oracle] as [string, string]),
+    ...deployment.markets.map((mk) => [h.sessionOracle(stockOn(chain, mk.symbol, mk.marketId)?.tokenSymbol ?? mk.symbol, mk.side === "long" ? m.trade.long : m.trade.short), mk.oracle] as [string, string]),
     [h.names.morpho, chain.morpho],
     ...(anchored ? ([[h.names.oracle, anchored]] as [string, string][]) : []),
     ...listedStocks(chain).flatMap((st) => ("priceFeed" in st ? ([[h.names.feed(st.tokenSymbol), st.priceFeed]] as [string, string][]) : [])),

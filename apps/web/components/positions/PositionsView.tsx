@@ -145,7 +145,7 @@ export function PositionsView() {
             </span>
           }
         >
-          {m.preClose.bannerBody(`${stockOn(chain, p.symbol)?.tokenSymbol ?? p.symbol} ${p.side === "long" ? m.trade.long : m.trade.short}`)}
+          {m.preClose.bannerBody(`${stockOn(chain, p.symbol, p.marketId)?.tokenSymbol ?? p.symbol} ${p.side === "long" ? m.trade.long : m.trade.short}`)}
         </Banner>
       ))}
 
@@ -169,7 +169,7 @@ export function PositionsView() {
                 user={address}
                 marketId={p.marketId}
                 on={protection.isOn(p.marketId) ?? p.protection}
-                name={`${stockOn(chain, p.symbol)?.tokenSymbol ?? p.symbol} ${p.side === "long" ? m.trade.long : m.trade.short}`}
+                name={`${stockOn(chain, p.symbol, p.marketId)?.tokenSymbol ?? p.symbol} ${p.side === "long" ? m.trade.long : m.trade.short}`}
                 invalidate={[protection.queryKey, upgrade.queryKey, queryKeys.account(address)]}
               />
             }

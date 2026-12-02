@@ -34,9 +34,9 @@ export type EarnChainOption = {
 export function useEarnChain(user: Address | undefined) {
   const chain = useChain();
   const apiMarkets = useMarkets();
-  const multOf = (symbol: string) => apiMarkets.data?.markets.find((x) => x.symbol === symbol)?.uiMultiplierWad ?? null;
+  const multOf = (marketId: string) => apiMarkets.data?.markets.find((x) => x.marketId.toLowerCase() === marketId.toLowerCase())?.uiMultiplierWad ?? null;
   /** Stock lending happens in the short markets, where the stock is the loan token. */
-  const lendingMarkets = chain.deployment.markets.filter((m) => m.side === "short");
+  const lendingMarkets = chain.markets.filter((m) => m.side === "short");
   const vault = chain.deployment.usdcVault ?? null;
   const who = user ?? zeroAddress;
   const vaultCalls = vault
@@ -94,12 +94,14 @@ export function useEarnChain(user: Address | undefined) {
     const market = ok<{ totalSupplyAssets: bigint; totalSupplyShares: bigint; totalBorrowAssets: bigint }>(base);
     const position = ok<{ supplyShares: bigint }>(base + 1);
     const params = ok<MarketParams>(base + 2);
-    const stock = stockOn(chain, mk.symbol);
+    const stock = stockOn(chain, mk.symbol, mk.marketId);
     if (!market || !stock) return;
     const supplied = position && market.totalSupplyShares > 0n ? toAssetsDown(position.supplyShares, market.totalSupplyAssets, market.totalSupplyShares) : 0n;
+    // A close-only market (D-121) takes no new lending; it stays only while the user still has a deposit to withdraw.
+    if (mk.closeOnly && supplied === 0n) return;
     const liquidity = market.totalSupplyAssets - market.totalBorrowAssets;
     options.push({
-      uiMultiplierWad: multOf(mk.symbol),
+      uiMultiplierWad: multOf(mk.marketId),
       id: mk.marketId,
       kind: "market",
       symbol: stock.tokenSymbol,

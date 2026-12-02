@@ -147,10 +147,12 @@ export function useBridgeChains() {
   return useQuery({ queryKey: ["bridgeChains", chain.id], queryFn: ({ signal }) => api("bridgeChains", { chainId: chain.id, signal }), enabled: apiConfigured, staleTime: 10 * 60_000, retry: shouldRetry });
 }
 
-/** The share multiplier of a stock on the current chain (Base B20 tokens), or null. */
-export function useUiMultiplier(symbol: string | undefined): string | null {
+/** The share multiplier of a stock on the current chain (Base B20 tokens), or null. With a market id, that market's. */
+export function useUiMultiplier(symbol: string | undefined, marketId?: string): string | null {
   const markets = useMarkets();
-  return markets.data?.markets.find((x) => x.symbol === symbol)?.uiMultiplierWad ?? null;
+  const list = markets.data?.markets;
+  const exact = marketId ? list?.find((x) => x.marketId.toLowerCase() === marketId.toLowerCase()) : undefined;
+  return (exact ?? list?.find((x) => x.symbol === symbol && !x.closeOnly))?.uiMultiplierWad ?? null;
 }
 
 /** Public numbers of the chosen chain (BE-79, D-109). */

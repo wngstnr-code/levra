@@ -11,7 +11,8 @@ test("markets shows prices, limits and leverage from the service", async ({ page
   await expect(page.getByText("$741.45").first()).toBeVisible();
   await expect(page.getByText("73% · 77%")).toBeVisible();
   await expect(page.getByText("3.70× long")).toBeVisible();
-  await expect(page.getByText("No short")).toBeVisible();
+  await expect(page.getByText("aHOOD")).toHaveCount(0);
+  await expect(page.getByText("aBIL")).toHaveCount(0);
 });
 
 test("a stale price shows the banner on every page", async ({ page }) => {

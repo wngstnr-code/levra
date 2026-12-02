@@ -18,8 +18,8 @@ export type MarketRow = {
 /** Joins the service's markets with direct oracle reads. The service wins when it has an answer. */
 export function buildMarketRows(stocks: AnyStock[], apiMarkets: Market[] | undefined, oracle: Partial<Record<string, OracleSnapshot>>): MarketRow[] {
   return stocks.map((stock) => {
-    const long = apiMarkets?.find((m) => m.symbol === stock.symbol && m.side === "long") ?? null;
-    const short = apiMarkets?.find((m) => m.symbol === stock.symbol && m.side === "short") ?? null;
+    const long = apiMarkets?.find((m) => m.symbol === stock.symbol && m.side === "long" && !m.closeOnly) ?? null;
+    const short = apiMarkets?.find((m) => m.symbol === stock.symbol && m.side === "short" && !m.closeOnly) ?? null;
     const lead = long ?? short;
     const snap = oracle[stock.symbol];
     return {
