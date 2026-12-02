@@ -3,15 +3,15 @@
 import { sessionOracleAbi } from "@levra/shared/abis";
 import type { Address } from "viem";
 import { useReadContracts } from "wagmi";
-import type { WebChain } from "./chains";
+import { openMarkets, type WebChain } from "./chains";
 import type { OracleSnapshot } from "./marketRows";
 import { sessionFromIndex } from "./session";
 import { useChain } from "./useChain";
 
-/** One session oracle per stock: the long market's when it exists, otherwise the short one's. */
+/** One session oracle per stock that can be traded: the long market's when it exists, otherwise the short one's. */
 export function oraclesBySymbol(chain: WebChain): { symbol: string; oracle: Address }[] {
   const seen = new Map<string, Address>();
-  for (const mk of [...chain.deployment.markets].sort((a, b) => (a.side === b.side ? 0 : a.side === "long" ? -1 : 1))) {
+  for (const mk of [...openMarkets(chain)].sort((a, b) => (a.side === b.side ? 0 : a.side === "long" ? -1 : 1))) {
     if (!seen.has(mk.symbol)) seen.set(mk.symbol, mk.oracle);
   }
   return [...seen.entries()].map(([symbol, oracle]) => ({ symbol, oracle }));

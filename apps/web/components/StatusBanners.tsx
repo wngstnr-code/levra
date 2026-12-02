@@ -30,7 +30,7 @@ export function StatusBanners() {
     );
   }
   if (!status.data) return null;
-  const staleOnChain = markets.data?.markets.filter((x) => x.oracleStale).map((x) => x.symbol) ?? [];
+  const staleOnChain = markets.data?.markets.filter((x) => x.oracleStale && !x.closeOnly).map((x) => x.symbol) ?? [];
   const { staleSymbols, degraded } = serviceHealth(status.data, chain.id, staleOnChain);
   return (
     <>
