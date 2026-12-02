@@ -383,6 +383,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night, last): the 8 new `ChainlinkSessionOracle` on Monad verified on Sourcify (exact match, `forge verify-contract --verifier sourcify`), and `docs/public/contracts.md` lists the new markets, the wrapped xStock tokens and the changed issuer and price risks.
 - 2 December 2026 (night, later): X-12 closed without contacting Anchored (D-121, my decision); Q-05 marked not needed. #219 (SC-86): `test/StaleCloseChainlink.t.sol`, full long and short closes pass with a stale Chainlink feed on a Monad fork with the real wQQQx, a partial close reverts; full Monad suite 151 passed. SC-53's audit scope lists SC-86 and SC-90.
 - 2 December 2026 (night): went through my open tasks against their Done when and closed SC-02, SC-10 to SC-13, SC-20, SC-21, SC-30 to SC-32, SC-76, SC-88, SC-89 and X-21 (evidence in each note). Still open for a reason: SC-14 (Dharu and Nabil have not run `make fork`), SC-86 (no Base stale close test yet, audit scope waits for SC-53), SC-87 (no real close through the new router yet), SC-83 (router verification on the OKX explorer), X-01 (`main` has no branch protection, so CI is not required), X-03 (Dharu's and Nabil's Safe owner keys have sent no transaction on Monad).
 - 2 December 2026 (night): the team Safe scheduled the SC-90 batch, `isOperationPending` true onchain; execute with `deployments/monad-sc90-execute.json` from 4 December 2026 08:50:55 UTC (15:50 WIB).
