@@ -44,7 +44,7 @@ Refresh with the command above.
 
 | Area | Owner | Total | Done | In progress |
 |---|---|---|---|---|
-| Smart contracts | Wangsit | 50 | 38 | 5 |
+| Smart contracts | Wangsit | 50 | 39 | 4 |
 | Backend | Dharu | 69 | 48 | 21 |
 | Frontend | Nabil | 59 | 17 | 35 |
 | Shared tasks | All three | 16 | 1 | 6 |
@@ -387,6 +387,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night, after #227): SC-61 closed, the Help link is live on all three chains; two stale rows fixed in `docs/public/contracts.md` (the timelock already owns the contracts, the vault lends to the three Anchored longs).
 - 2 December 2026 (night, last): `levra.finance` (landing) and `www.levra.finance` (308 to it) are live: both added to the Vercel project of the app, with DNS only CNAMEs in Cloudflare; checked over HTTPS, `app` and `api` unchanged (05). The landing is one screen until Nabil adds the other sections (FE-62). `levrafinance.vercel.app` left the Vercel domains and answers 404; add it back as a 308 to `app.levra.finance` only if that link was shared. Lookups on this network return stale DNS answers, so check records over DNS over HTTPS.
 - 2 December 2026 (night): SC-50 closed (#221: every property in 07 has a fuzz or invariant test; the old handler asserts that could not fail are ghost flags now). SC-51 closed (Slither required in CI, gas limits from simulation). Issues #222 (Nabil: Help link for SC-61) and #223 (Dharu and Nabil: SC-14 and X-03). Next: the SC-90 execute on 4 December after 15:50 WIB, then seed.
 - 2 December 2026 (night): SC-83 closed: Sourcify's exact match counts for the X Layer router where OKLink refuses it (my decision, no message to OKX).
