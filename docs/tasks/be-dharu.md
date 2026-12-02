@@ -699,3 +699,8 @@ Move Monad from Anchored to Chainlink's xStocks feeds. SC-90, BE-103 and FE-102 
   - Needs: `listMarkets` with `closeOnly` (#218).
   - Do: `Market.closeOnly` in `/v1/markets` and `/v1/markets/:symbol`, so the app hides the replaced Anchored markets on Monad from the markets to open (FE-102) without guessing from `enabled`, which is also false for a paused market.
   - Done when: the field is in the zod schema and 03, and a test shows the Anchored QQQ market close-only next to the Chainlink markets.
+
+- [ ] **BE-105 · Alert when an issuer's control addresses change**
+  - Needs: nothing. Facts in 05, "Control change on 2 December 2026".
+  - Do: the team monitor reads, for every wrapped xStock and the xStock under it on Monad and X Layer, `owner()`, `pauser()`, the proxy admin, the proxy admin's `owner()` and the implementation, and alerts the team when one differs from the last value it stored. The first run stores the values and raises nothing. Include the owner of the sanctions list.
+  - Done when: a fork test changes the pauser, the owner, the proxy admin owner and the implementation and gets one alert for each, an unchanged read raises none, and it runs on the VPS for both chains.
