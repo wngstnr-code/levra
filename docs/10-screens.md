@@ -18,7 +18,7 @@ Data sources use the endpoint names in `packages/shared/api/endpoints.ts`. "Dire
 
 ### Home (landing site, not in the app)
 
-Moved out of the app by D-37: the landing site is `apps/landing` on the root domain. It is designed after the app works. The table below is kept as input for that design.
+The landing is `/landing` in `apps/web`, served at `/` on the root domain (D-37, D-122). It is designed after the app works. The table below is kept as input for that design.
 
 | | |
 |---|---|
