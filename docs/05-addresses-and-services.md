@@ -136,6 +136,17 @@ Read from chain on 13 October 2026 (verified): the oracle is an upgradeable prox
 
 Consequence for our design: `ISessionOracle.snapshot()` and the API expose `publishedAt`. Staleness should be judged on `feedUpdateTimestamp` while the market is open. This is an open decision (Q-22).
 
+### Oracle outage since 19 November 2026 (D-121)
+
+Read on chain on 2 December 2026, about 04:30 UTC:
+
+| Fact | Value | Status |
+|---|---|---|
+| Last write on Monad | QQQ: `feedUpdateTimestamp` 19 November 2026 13:09 UTC, `publishedAt` 13:26 UTC, round 15849, session `PRE_MARKET`. Every price ID stopped together (PROGRESS blockers) | Verified onchain |
+| Publisher `0x61094e6ac4285f18961db65927e0f8b3756379a2` | Nonce 559326 on Monad, unchanged since the stop, balance 131.8 MON. So it is not gas | Verified onchain |
+| Same proxy on Base and Ethereum | Code is deployed and QQQ is registered (`isSupportedPriceId` true), but `hasPrice` is false: Anchored has never published there, although its docs list the same proxy for Ethereum, Monad and Base | Verified onchain |
+| Notice from Anchored | None found in its docs (`docs.anchored.finance`, Stock Oracle page) or on `anchored.finance/stocks`, which still lists the Monad stocks | Checked on 2 December 2026. The cause is not known |
+
 ### Market sessions
 
 From Anchored's documentation, and confirmed by two weeks of oracle writes (BE-03, see 04 and `docs/reports/oracle-2026-10-13.md`). Times are US Eastern Time.
