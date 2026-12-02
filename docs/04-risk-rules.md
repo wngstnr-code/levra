@@ -426,6 +426,19 @@ Gap data as in "Base limits" (five years, Yahoo Finance; SPY and QQQ from the ta
 
 Swap cost through OKX DEX on 20 November 2026 (05): buying or selling $50,000 cost at most 0.28% for wQQQx and wSPYx, 1.04% buying and 0.59% selling wGOOGLx, and 1.37% buying and 2.50% selling wNVDAx. All stay far under the bonus, so the caps are small for the size of the lending side, not for depth.
 
+## Monad limits on Chainlink (D-121)
+
+Initial proposals made on 2 December 2026 for the new Monad markets on Chainlink's xStocks feeds. The same rules and numbers as X Layer for the same stock, TSLA as on Base. Longs and shorts use our own Morpho markets with `ChainlinkSessionOracle`. Not tested with user money.
+
+| Stock | Hard limit (long and short) | Bonus | Soft, open | Soft, closed | Worst weekend gap (drop / rise) | Cap per position | `maxDeviationBps` |
+|---|---|---|---|---|---|---|---|
+| wSPYx | 77% | 7.4% | 73% | 70% | -4.0% / +3.0% | $5,000 | 150 |
+| wQQQx | 77% | 7.4% | 73% | 70% | -5.4% / +3.9% | $5,000 | 150 |
+| wNVDAx | 62.5% | 12.7% | 58% | 50% | -14.2% / +4.6% | $2,500 | 200 |
+| wTSLAx | 62.5% | 12.7% | 58% | 52% | -10.8% / +12.0% | $2,500 | 200 |
+
+Oracle ages, price bounds and `nextCloseAt` as in "X Layer limits", until BE-103 records the Monad feeds' weekend and holiday stop. Supply caps of the USDC vault are set in SC-90 with the seed amount. The old Anchored markets are disabled for opening (D-121); their limits in "Limits per stock" stay for closes and liquidations.
+
 ## Requirements for adding a new stock
 
 A stock may be added if all of these are met:
