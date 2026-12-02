@@ -1,8 +1,10 @@
 import { riskManagerAbi } from "@levra/shared/abis";
 import type { Deployment } from "@levra/shared/deployments";
+import { listMarkets } from "@levra/shared/markets";
 import type { Db } from "@levra/db";
 import type { Account, Chain, PublicClient, Transport, WalletClient } from "viem";
 import type { Job } from "../runner";
+import { isChainlinkStock, oracleSourceId } from "../stocks";
 import type { MaxAgeProposal } from "./max-age";
 import { loadOracleReport } from "./report";
 
@@ -25,11 +27,11 @@ export function decideMaxOracleAge(p: { proposal: MaxAgeProposal; current: numbe
   return { action: "post", value, reason: `from ${p.current} to ${value}${clamped}` };
 }
 
-export type ProposalSource = (db: Db, chainId: number) => Promise<Map<string, MaxAgeProposal>>;
+export type ProposalSource = (db: Db, chainId: number, sources: readonly string[]) => Promise<Map<string, MaxAgeProposal>>;
 
-/** Proposals per stock symbol from the oracle logger tables of one chain, with the rule in 04. */
-export const proposalsFromLogger: ProposalSource = async (db, chainId) =>
-  new Map((await loadOracleReport(db, chainId)).maxAge.map(({ symbol, proposal }) => [symbol, proposal]));
+/** Proposals per stock symbol from the oracle logger rows of `sources` on one chain, with the rule in 04. */
+export const proposalsFromLogger: ProposalSource = async (db, chainId, sources) =>
+  new Map((await loadOracleReport(db, chainId, sources)).maxAge.map(({ symbol, proposal }) => [symbol, proposal]));
 
 export type OracleAgePosterOptions = {
   client: PublicClient;
@@ -42,8 +44,11 @@ export type OracleAgePosterOptions = {
 /**
  * Keeps `maxOracleAge` of every market in line with the oracle data (BE-17, D-31). Only moves it inside the bounds the
  * owner set; the contract rejects anything else. Long and short markets of a stock share one oracle, so they get the same value.
+ * Anchored markets only: the data is Anchored's, and a Chainlink market keeps the value the owner set (D-121).
  */
 export function createOracleAgePoster({ client, wallet, deployment, proposals = proposalsFromLogger, intervalMs = 3_600_000 }: OracleAgePosterOptions): Job {
+  const anchored = listMarkets(deployment).filter((m) => !isChainlinkStock(m.stock));
+  const sources = [...new Set(anchored.map((m) => oracleSourceId(m.stock)))];
   return {
     name: "oracleAgePoster",
     intervalMs,
@@ -52,10 +57,11 @@ export function createOracleAgePoster({ client, wallet, deployment, proposals = 
       if (poster.toLowerCase() !== wallet.account.address.toLowerCase()) {
         throw new Error(`Key ${wallet.account.address} is not the oracle age poster (${poster})`);
       }
-      const bySymbol = await proposals(db, chainId);
       const results: Record<string, unknown>[] = [];
+      if (anchored.length === 0) return { markets: results };
+      const bySymbol = await proposals(db, chainId, sources);
 
-      for (const market of deployment.markets) {
+      for (const market of anchored) {
         const [config, bounds] = await Promise.all([
           client.readContract({ address: deployment.riskManager, abi: riskManagerAbi, functionName: "config", args: [market.marketId] }),
           client.readContract({ address: deployment.riskManager, abi: riskManagerAbi, functionName: "oracleAgeBounds", args: [market.marketId] }),

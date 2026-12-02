@@ -1,4 +1,6 @@
 import { createDb, latestOraclePrice, oraclePriceSeries, oracleUpdates, runMigrations } from "@levra/db";
+import { tokens } from "@levra/shared/addresses";
+import { monadChainlinkStocks, stocks } from "@levra/shared/markets";
 import { apiError, priceHistoryResponse } from "@levra/shared/api";
 import { like } from "drizzle-orm";
 import pino from "pino";
@@ -7,7 +9,9 @@ import { createApp } from "../src/app";
 import type { ChainReader } from "../src/chain/reader";
 import { dbMarketHistory, marketRoutes, priceBuckets, withLatestPrice } from "../src/routes/markets";
 
-const reader = { deployment: { chainId: 143, markets: [{ symbol: "QQQ" }] } } as unknown as ChainReader;
+const reader = {
+  deployment: { chainId: 143, markets: [{ symbol: "QQQ", side: "long", marketId: `0x${"01".repeat(32)}`, collateralToken: tokens.aQQQ.address, loanToken: tokens.USDC.address }] },
+} as unknown as ChainReader;
 
 describe("price history without a database", () => {
   const app = createApp({ logger: pino({ level: "silent" }), reader });
@@ -58,12 +62,12 @@ describe.skipIf(!url)("price history (needs TEST_DATABASE_URL)", () => {
   const { db, close } = createDb(url ?? "", { max: 2 });
   let block = 1n;
 
-  function write(symbol: string, at: number, priceUsd: bigint, logIndex = 0) {
+  function write(symbol: string, at: number, priceUsd: bigint, logIndex = 0, priceId: string = stocks.QQQ.priceId) {
     block++;
     return {
       chainId: 143,
       symbol,
-      priceId: "0x00",
+      priceId,
       roundId: String(block),
       priceE8: String(priceUsd * E8),
       bestBidE8: "0",
@@ -113,6 +117,8 @@ describe.skipIf(!url)("price history (needs TEST_DATABASE_URL)", () => {
       write("QQQ", now - 3 * 3_600, 110n),
       write("QQQ", now - 600, 120n),
       write("QQQ", now - 20, 125n),
+      // Another oracle that prices QQQ on the same chain (the Chainlink feed of D-121): not this market's chart.
+      write("QQQ", now - 10, 999n, 0, monadChainlinkStocks.QQQ.priceFeed.toLowerCase()),
     ]);
     const app = marketRoutes(reader, undefined, dbMarketHistory(db, 143), () => now * 1000);
 

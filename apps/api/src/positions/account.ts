@@ -3,7 +3,7 @@ import type { Account, HistoryItem, HistoryItemType, Position } from "@levra/sha
 import { gapScenarios } from "@levra/shared/gaps";
 import { BPS, ORACLE_PRICE_SCALE, cautiousPriceE8, collateralValue, morphoOraclePrice, mulDiv, pnlBps } from "@levra/shared/math";
 import { isChainId } from "@levra/shared/chains";
-import { stocksByChain } from "@levra/shared/markets";
+import { listMarkets, stocksByChain } from "@levra/shared/markets";
 import { erc20Abi, type Address, type Hex } from "viem";
 import { positionAmounts } from "../chain/circuits";
 import type { ChainReader, MarketState } from "../chain/reader";
@@ -35,10 +35,9 @@ export async function buildAccount(reader: ChainReader, events: StoredEvent[], u
   const costEvents = toCostEvents(events);
   const chainId = reader.deployment.chainId;
   if (!isChainId(chainId)) throw new Error(`Deployment is for chain ${chainId}, which has no addresses in packages/shared`);
-  const walletTokens = [
-    { token: reader.usdc.address, symbol: "USDC" },
-    ...Object.values(stocksByChain[chainId]).map((s) => ({ token: s.token, symbol: s.tokenSymbol })),
-  ];
+  // The chain's stocks and those of its markets: on Monad both the Anchored stocks and the wrapped xStocks (D-121).
+  const stockTokens = new Map([...Object.values(stocksByChain[chainId]), ...listMarkets(reader.deployment).map((m) => m.stock)].map((s) => [s.token.toLowerCase(), { token: s.token, symbol: s.tokenSymbol }]));
+  const walletTokens = [{ token: reader.usdc.address, symbol: "USDC" }, ...stockTokens.values()];
   const reads = await reader.client.multicall({
     allowFailure: false,
     contracts: [

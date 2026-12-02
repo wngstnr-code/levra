@@ -52,8 +52,9 @@ export async function buildStatus(readers: ChainReader[], db: Db, version: strin
 
   const limits = (mainParts.byName.get("monitor")?.details as MonitorDetails | null)?.oracleLimits ?? {};
   const oracle = new Map<string, StatusResponse["oracle"][number]>();
+  // The oracle of new positions: a close-only market (D-121) keeps the price it had when it was replaced.
   for (const m of markets) {
-    if (oracle.has(m.info.symbol)) continue;
+    if (m.info.closeOnly || oracle.has(m.info.symbol)) continue;
     oracle.set(m.info.symbol, {
       symbol: m.info.symbol,
       publishedAt: m.publishedAt,

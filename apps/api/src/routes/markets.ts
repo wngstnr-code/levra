@@ -15,7 +15,7 @@ import {
   type SessionInfo,
 } from "@levra/shared/api";
 import { isChainId } from "@levra/shared/chains";
-import { findStock } from "@levra/shared/markets";
+import { listMarkets, type AnyStock } from "@levra/shared/markets";
 import { borrowApyWad, maxLeverageE2, signedDeviationBps, supplyApyWad, utilizationWad } from "@levra/shared/math";
 import { Hono } from "hono";
 import { createCache } from "../chain/cache";
@@ -92,9 +92,18 @@ export type MarketHistory = {
   depth(symbol: string): Promise<DepthPoint[]>;
   rates(marketIds: string[]): Promise<RatePoint[]>;
   deviation(symbol: string): Promise<DeviationPoint[]>;
-  /** Oracle prices over `range` up to `nowSeconds`, oldest first. */
-  prices(symbol: string, range: PriceRange, nowSeconds: number): Promise<PricePoint[]>;
+  /** Oracle prices of one oracle (`source`, the `price_id` of its rows) over `range` up to `nowSeconds`, oldest first. */
+  prices(symbol: string, range: PriceRange, nowSeconds: number, source: string): Promise<PricePoint[]>;
 };
+
+/** The `price_id` of a stock's oracle rows: the Chainlink feed, or the Anchored price id, in lower case. */
+export const oracleSourceId = (stock: AnyStock): string => ("priceFeed" in stock ? stock.priceFeed : stock.priceId).toLowerCase();
+
+/**
+ * The DEX mid of a market's stock. A close-only market (D-121) shares its symbol with the market that replaced it, whose
+ * token the mid was measured on, so it gets none.
+ */
+const midFor = (m: MarketState, mids: Map<string, bigint>) => (m.info.closeOnly ? undefined : mids.get(m.info.symbol));
 export const noMarketHistory: MarketHistory = { depth: async () => [], rates: async () => [], deviation: async () => [], prices: async () => [] };
 
 /** 30 days, one point per hour. Initial proposal: enough for a chart, small enough for one response. */
@@ -131,9 +140,9 @@ export function dbMarketHistory(db: Db, chainId: number): MarketHistory {
     depth: (symbol) => latestDepthRun(db, chainId, symbol),
     rates: async (marketIds) => (await rateHistory(db, chainId, marketIds, HISTORY_SECONDS, HISTORY_BUCKET_SECONDS)).map((r) => ({ ...r, marketId: r.marketId as `0x${string}` })),
     deviation: (symbol) => deviationHistory(db, chainId, symbol, HISTORY_SECONDS, HISTORY_BUCKET_SECONDS),
-    prices: async (symbol, range, nowSeconds) => {
+    prices: async (symbol, range, nowSeconds, source) => {
       const { from, to, bucketSeconds } = priceBuckets(range, nowSeconds);
-      const [series, latest] = await Promise.all([oraclePriceSeries(db, chainId, symbol, from, to, bucketSeconds), latestOraclePrice(db, chainId, symbol)]);
+      const [series, latest] = await Promise.all([oraclePriceSeries(db, chainId, symbol, from, to, bucketSeconds, source), latestOraclePrice(db, chainId, symbol, source)]);
       return withLatestPrice(series, latest, nowSeconds);
     },
   };
@@ -153,6 +162,8 @@ export function marketRoutes(
   const { deployment } = reader;
   const chainId = deployment.chainId;
   if (!isChainId(chainId)) throw new Error(`Deployment is for chain ${chainId}, which has no addresses in packages/shared`);
+  // A symbol's stock is the one its newest market trades: on Monad the wrapped xStock, not the Anchored one (D-121).
+  const stockOf = (markets: MarketState[], symbol: string) => markets.filter((m) => m.info.symbol === symbol).at(-1)?.info.stock;
 
   app.get("/v1/config", (c) =>
     c.json({
@@ -177,17 +188,16 @@ export function marketRoutes(
     const [session, markets, mids, blocks] = await Promise.all([upstream(reader.session), upstream(reader.markets), dexMids(), halts()]);
     return c.json({
       session: toSessionInfo(session),
-      markets: markets.map((m) => toApiMarket(m, mids.get(m.info.symbol), haltReasonsFor(blocks, m.info.symbol))),
+      markets: markets.map((m) => toApiMarket(m, midFor(m, mids), haltReasonsFor(blocks, m.info.symbol))),
     } satisfies MarketsResponse);
   });
 
   app.get("/v1/markets/:symbol", async (c) => {
     const symbol = c.req.param("symbol").toUpperCase();
-    const stock = findStock(chainId, symbol);
-    if (!stock) throw new ApiHttpError("NOT_FOUND", `No stock ${symbol}.`);
     const [session, markets, mids, blocks] = await Promise.all([upstream(reader.session), upstream(reader.markets), dexMids(), halts()]);
     const own = markets.filter((m) => m.info.symbol === symbol);
-    if (own.length === 0) throw new ApiHttpError("NOT_FOUND", `No market for ${symbol} in this deployment.`);
+    const stock = stockOf(markets, symbol);
+    if (!stock) throw new ApiHttpError("NOT_FOUND", `No market for ${symbol} in this deployment.`);
     const [depth, rateHistory, deviationHistory] = await Promise.all([
       upstream(() => history.depth(symbol)),
       upstream(() => history.rates(own.map((m) => m.info.marketId))),
@@ -198,7 +208,7 @@ export function marketRoutes(
       name: stock.name,
       stockToken: stock.token,
       session: toSessionInfo(session),
-      markets: own.map((m) => toApiMarket(m, mids.get(symbol), haltReasonsFor(blocks, symbol))),
+      markets: own.map((m) => toApiMarket(m, midFor(m, mids), haltReasonsFor(blocks, symbol))),
       depth,
       rateHistory,
       deviationHistory,
@@ -208,14 +218,14 @@ export function marketRoutes(
   const cachedPrices = createCache(now);
   app.get("/v1/markets/:symbol/prices", async (c) => {
     const symbol = c.req.param("symbol").toUpperCase();
-    if (!findStock(chainId, symbol) || !deployment.markets.some((m) => m.symbol === symbol)) {
-      throw new ApiHttpError("NOT_FOUND", `No market for ${symbol} in this deployment.`);
-    }
+    // From the deployment file, so the chart needs no chain read.
+    const stock = listMarkets(deployment).filter((m) => m.symbol === symbol).at(-1)?.stock;
+    if (!stock) throw new ApiHttpError("NOT_FOUND", `No market for ${symbol} in this deployment.`);
     const parsed = priceHistoryQuery.safeParse({ range: c.req.query("range") });
     if (!parsed.success) throw new ApiHttpError("BAD_REQUEST", "range must be 1D, 1W or 1M.");
     const { range } = parsed.data;
     const points = await cachedPrices(`${symbol}:${range}`, PRICE_CACHE_MS, () =>
-      upstream(() => history.prices(symbol, range, Math.floor(now() / 1000))),
+      upstream(() => history.prices(symbol, range, Math.floor(now() / 1000), oracleSourceId(stock))),
     );
     return c.json({ symbol, range, points } satisfies PriceHistoryResponse);
   });

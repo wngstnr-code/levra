@@ -1,6 +1,6 @@
 import { baseExternal, baseTokens, tokens } from "@levra/shared/addresses";
 import { chainsResponse, market as marketSchema, marketsResponse } from "@levra/shared/api";
-import { baseStocks, stocks } from "@levra/shared/markets";
+import { baseStocks, monadChainlinkStocks, stocks } from "@levra/shared/markets";
 import pino from "pino";
 import { zeroAddress } from "viem";
 import { describe, expect, it } from "vitest";
@@ -139,5 +139,29 @@ describe("issuer blocks on the markets (BE-75)", () => {
 
   it("sends an empty list without a database", () => {
     expect(toApiMarket(state(stocks.HOOD)).haltReasons).toEqual([]);
+  });
+});
+
+describe("Monad after D-121", () => {
+  // The Anchored QQQ market, kept for closes, then the Chainlink QQQ and NVDA markets that take new positions.
+  const anchoredQqq = state(stocks.QQQ, { session: "PRE_MARKET", oracleStale: true, info: { ...state(stocks.QQQ).info, closeOnly: true } });
+  const chainlinkQqq = state(monadChainlinkStocks.QQQ, { info: { ...state(monadChainlinkStocks.QQQ).info, marketId: `0x${"2b".repeat(32)}`, closeOnly: false } });
+  const nvda = state(monadChainlinkStocks.NVDA, { info: { ...state(monadChainlinkStocks.NVDA).info, marketId: `0x${"3c".repeat(32)}`, closeOnly: false } });
+  const mids = async () => new Map([["QQQ", 9_100_000_000n], ["NVDA", 9_000_000_000n]]);
+  const app = marketRoutes(fakeReader(143, [anchoredQqq, chainlinkQqq, nvda]), mids);
+
+  it("serves a stock that only the Chainlink markets trade, with the wrapped xStock", async () => {
+    const res = await app.request("/v1/markets/NVDA");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ symbol: "NVDA", name: "Wrapped NVIDIA xStock", stockToken: monadChainlinkStocks.NVDA.token });
+  });
+
+  it("names QQQ by its newest market and keeps the close-only market listed, without a DEX mid against its old price", async () => {
+    const body = (await (await app.request("/v1/markets/QQQ")).json()) as { stockToken: string; markets: { marketId: string; oracleKind: string; dexMidPriceE8: string | null }[] };
+    expect(body.stockToken).toBe(monadChainlinkStocks.QQQ.token);
+    expect(body.markets.map((m) => [m.oracleKind, m.dexMidPriceE8])).toEqual([
+      ["anchored", null],
+      ["chainlink", "9100000000"],
+    ]);
   });
 });

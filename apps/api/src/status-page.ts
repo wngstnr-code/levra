@@ -107,7 +107,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
 <main>
 <h1>Levra status</h1>
 <p class="summary ${ok ? "ok" : "bad"}">${ok ? "All systems normal" : "Some parts need attention"}</p>
-${list(many ? "Monad: stock prices (Anchored oracle)" : "Stock prices (Anchored oracle)", oracle)}
+${list(many ? "Monad: stock prices" : "Stock prices", oracle)}
 ${chains.map((c) => `${list(many ? `${c.name}: background services` : "Background services", c.keepers)}
 ${list(many ? `${c.name}: data` : "Data", [c.indexer])}`).join("\n")}
 <footer>Checked at ${new Date(now * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC. API version ${escape(s.api.version)}. Your positions are held in Morpho and can always be closed there directly. This page refreshes every 30 seconds.</footer>

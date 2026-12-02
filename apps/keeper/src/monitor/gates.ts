@@ -10,7 +10,7 @@ import {
 } from "@levra/shared/abis";
 import type { ChainId } from "@levra/shared/chains";
 import type { Deployment } from "@levra/shared/deployments";
-import { stocksByChain } from "@levra/shared/markets";
+import { monadChainlinkStocks, stocksByChain, type ChainlinkStock } from "@levra/shared/markets";
 import { keccak256, toBytes, type Address, type PublicClient } from "viem";
 
 /**
@@ -66,16 +66,23 @@ function usdcReads(chainId: ChainId, accounts: { name: string; address: Address 
   ];
 }
 
+/** Anchored's denylist for the close-only Anchored markets, and the wrapped xStocks that take new positions (D-121). */
 async function monadGates(client: PublicClient, accounts: { name: string; address: Address }[]): Promise<Gate[]> {
-  const ext = externalByChain[143];
-  return run(client, [
-    ...accounts.map((a) => ({
-      key: `gate:anchored-denylist:${a.name}`,
-      label: `Anchored compliance denylists ${a.name} (${a.address}), so it cannot receive or send aQQQ, aHOOD or aBIL`,
-      call: { address: ext.anchoredCompliance, abi: anchoredComplianceAbi, functionName: "isDenylisted", args: [a.address] },
-      blockedWhen: isTrue,
-    })),
+  const ext: Record<string, Address> = externalByChain[143];
+  const [anchored, xstocks] = await Promise.all([
+    run(
+      client,
+      accounts.map((a) => ({
+        key: `gate:anchored-denylist:${a.name}`,
+        label: `Anchored compliance denylists ${a.name} (${a.address}), so it cannot receive or send aQQQ, aHOOD or aBIL`,
+        call: { address: ext.anchoredCompliance!, abi: anchoredComplianceAbi, functionName: "isDenylisted", args: [a.address] },
+        blockedWhen: isTrue,
+      })),
+    ),
+    // The sanctions list joins once packages/shared names it on Monad (requested from SC, BE-103).
+    xStockGates(client, Object.values(monadChainlinkStocks), ext.xStocksSanctionsList, accounts),
   ]);
+  return [...anchored, ...xstocks];
 }
 
 async function baseGates(client: PublicClient, accounts: { name: string; address: Address }[]): Promise<Gate[]> {
@@ -122,9 +129,11 @@ async function baseGates(client: PublicClient, accounts: { name: string; address
   return [...gates, ...policyGates];
 }
 
-async function xlayerGates(client: PublicClient, accounts: { name: string; address: Address }[]): Promise<Gate[]> {
-  const ext = externalByChain[196];
-  const stocks = Object.values(stocksByChain[196]);
+const xlayerGates = (client: PublicClient, accounts: { name: string; address: Address }[]) =>
+  xStockGates(client, Object.values(stocksByChain[196]), externalByChain[196].xStocksSanctionsList, accounts);
+
+/** Wrapped xStocks: a pause of the wrapper or of the xStock under it, and the issuer's sanctions list naming our accounts. */
+async function xStockGates(client: PublicClient, stocks: ChainlinkStock[], sanctionsList: Address | undefined, accounts: { name: string; address: Address }[]): Promise<Gate[]> {
   const underlying = await client.multicall({ allowFailure: true, contracts: stocks.map((s) => ({ address: s.token, abi: xStockAbi, functionName: "asset" }) as const) });
   return run(client, [
     ...stocks.flatMap((s, i) => {
@@ -135,12 +144,14 @@ async function xlayerGates(client: PublicClient, accounts: { name: string; addre
       }
       return reads;
     }),
-    ...accounts.map((a) => ({
-      key: `gate:xstock-sanctions:${a.name}`,
-      label: `The xStocks sanctions list names ${a.name} (${a.address}), so wrapped xStocks cannot move to or from it`,
-      call: { address: ext.xStocksSanctionsList, abi: sanctionsListAbi, functionName: "isSanctioned", args: [a.address] },
-      blockedWhen: isTrue,
-    })),
+    ...(sanctionsList
+      ? accounts.map((a) => ({
+          key: `gate:xstock-sanctions:${a.name}`,
+          label: `The xStocks sanctions list names ${a.name} (${a.address}), so wrapped xStocks cannot move to or from it`,
+          call: { address: sanctionsList, abi: sanctionsListAbi, functionName: "isSanctioned", args: [a.address] },
+          blockedWhen: isTrue,
+        }))
+      : []),
   ]);
 }
 

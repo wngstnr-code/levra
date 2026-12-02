@@ -3,12 +3,12 @@ import type { SwapSource } from "@levra/swap";
 import { lensAbi, liquidatorAbi, morphoAbi, sessionOracleAbi } from "@levra/shared/abis";
 import { tokensByChain } from "@levra/shared/addresses";
 import { isChainId, type ChainId } from "@levra/shared/chains";
-import { findStock } from "@levra/shared/markets";
 import type { Deployment } from "@levra/shared/deployments";
 import { BPS, accrueBorrowAssets, maxSeizable, morphoIsHealthy, morphoRepaidCeiling, morphoRepaidForSeize, mulDiv, type MorphoTotals } from "@levra/shared/math";
 import { getAddress, zeroAddress, type Account, type Address, type Chain, type Hex, type PublicClient, type Transport, type WalletClient } from "viem";
 import { morphoOn } from "../chain";
 import type { Job } from "../runner";
+import { stockOf } from "../stocks";
 
 /** Monad charges the gas limit (02), so the margin over the estimate stays small. */
 const GAS_MARGIN_PCT = 15n;
@@ -67,6 +67,7 @@ export function createLiquidatorBot({ client, wallet, deployment, swap, slippage
   const morpho = morphoOn(deployment.chainId);
   if (!isChainId(deployment.chainId)) throw new Error(`Deployment is for chain ${deployment.chainId}, which has no addresses in packages/shared`);
   const chainId: ChainId = deployment.chainId;
+  const stockOfMarket = stockOf(deployment);
 
   type LensMarket = { totalBorrowAssets: bigint; borrowRatePerSecond: bigint };
 
@@ -79,9 +80,7 @@ export function createLiquidatorBot({ client, wallet, deployment, swap, slippage
     ]);
     if (price === null || snapshot === null) return null;
     const lltv = BigInt(market.lltv);
-    const stock = findStock(chainId, market.symbol);
-    if (!stock) throw new Error(`${market.symbol} is not a stock on chain ${chainId}`);
-    const decimals = { quoteDecimals: BigInt(tokensByChain[chainId].USDC.decimals), stockDecimals: BigInt(stock.decimals) };
+    const decimals = { quoteDecimals: BigInt(tokensByChain[chainId].USDC.decimals), stockDecimals: BigInt(stockOfMarket(market).decimals) };
     const stored = { totalBorrowAssets: m.totalBorrowAssets, totalBorrowShares: m.totalBorrowShares };
     if (!lens) return { market, totals: stored, price, priceE8: snapshot[0], ...decimals, repaid: (seized) => morphoRepaidForSeize(seized, stored, price, lltv).repaidAssets };
 

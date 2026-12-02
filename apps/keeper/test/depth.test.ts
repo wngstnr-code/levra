@@ -1,7 +1,7 @@
 import { createDb, dexQuotes, latestDexMids, runMigrations } from "@levra/db";
 import { SwapError, type SwapSource } from "@levra/swap";
 import { baseTokens, tokens } from "@levra/shared/addresses";
-import { baseStocks, stocks } from "@levra/shared/markets";
+import { baseStocks, monadChainlinkStocks, stocks } from "@levra/shared/markets";
 import pino from "pino";
 import type { PublicClient } from "viem";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -94,9 +94,21 @@ const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("market depth job (needs TEST_DATABASE_URL)", () => {
   const { db, close } = createDb(url ?? "", { max: 2 });
-  const client = { readContract: async () => ({ price: ORACLE }) } as unknown as PublicClient;
+  const client = {} as PublicClient;
+  // Monad prices its wrapped xStocks through Chainlink feeds (D-121): all three at $1,000 in 8 decimals.
+  const list = [monadChainlinkStocks.QQQ, monadChainlinkStocks.NVDA, monadChainlinkStocks.SPY];
+  const reader: FeedReader = {
+    decimals: async () => list.map(() => 8),
+    latest: async () => list.map((_, i) => ({ roundId: BigInt(i + 1), answer: ORACLE, updatedAt: 1n })),
+    rounds: async () => [],
+  };
   const run = (depthEveryMs: number) =>
-    createMarketDepth({ client, swap: fakeSwap(), pauseMs: 0, depthEveryMs }).run({ db, chainId: 143 as const, logger: pino({ level: "silent" }), signal: new AbortController().signal });
+    createMarketDepth({ client, swap: fakeSwap(), pauseMs: 0, depthEveryMs, prices: chainlinkPrices(reader, list), usdc: tokens.USDC }).run({
+      db,
+      chainId: 143 as const,
+      logger: pino({ level: "silent" }),
+      signal: new AbortController().signal,
+    });
 
   beforeEach(async () => {
     await runMigrations(url ?? "");
@@ -108,7 +120,7 @@ describe.skipIf(!url)("market depth job (needs TEST_DATABASE_URL)", () => {
     expect(await run(86_400_000)).toMatchObject({ full: true, rows: 33, failed: 0 });
     expect(await run(86_400_000)).toMatchObject({ full: false, rows: 3 });
     const mids = await latestDexMids(db, 143, 600);
-    expect([...mids.keys()].sort()).toEqual(["BIL", "HOOD", "QQQ"]);
+    expect([...mids.keys()].sort()).toEqual(["NVDA", "QQQ", "SPY"]);
     // 1% cost each way: the average of buy and sell sits 0.005% above $1,000.
     expect(mids.get("QQQ")).toBe(100_005_050_505n);
   });

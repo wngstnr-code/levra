@@ -16,6 +16,7 @@ import { gapStatsFromBars, gapTable, type GapStats } from "@levra/shared/gaps";
 import { loadOracleReport } from "../oracle/report";
 import { morphoOn } from "../chain";
 import type { Job } from "../runner";
+import { marketsById, openStocks, oracleSourceId } from "../stocks";
 import { BACKUP_KINDS, evaluate, oracleLimit, type BackupKind, type Finding, type OracleLimit, type Snapshot } from "./checks";
 
 const SESSIONS = ["UNKNOWN", "PRE_MARKET", "REGULAR", "POST_MARKET", "OVERNIGHT", "CLOSED"];
@@ -138,6 +139,10 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
   const chainId = deployment.chainId as ChainId;
   const morpho = morphoOn(chainId);
   const labels = new Map(deployment.markets.map((m) => [m.marketId.toLowerCase(), `${m.symbol} ${m.side}`]));
+  // A close-only market (D-121) keeps the position checks; its oracle is not the one new positions open on.
+  const infos = marketsById(deployment);
+  const openIds = new Set([...infos].filter(([, m]) => !m.closeOnly).map(([id]) => id));
+  const openSources = openStocks(deployment).map(oracleSourceId);
   let limitsCache: { at: number; stats: Map<string, { p99: number; n: number }> } | null = null;
   let gapsCache: { at: number; rows: Snapshot["gaps"] } | null = null;
 
@@ -159,7 +164,7 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
 
   async function sessionStats(db: Db) {
     if (!limitsCache || Date.now() - limitsCache.at > LIMITS_REFRESH_MS) {
-      const report = await loadOracleReport(db, chainId);
+      const report = await loadOracleReport(db, chainId, openSources);
       limitsCache = { at: Date.now(), stats: new Map(report.sourceAge.map((s) => [`${s.symbol}:${s.session}`, { p99: s.p99, n: s.n }])) };
     }
     return limitsCache.stats;
@@ -235,11 +240,12 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
     });
 
     const ours = views.map((v, i) => ({ v, c: configs[i]!, info: deployment.markets.find((m) => m.marketId.toLowerCase() === v.marketId.toLowerCase()) })).filter((x) => x.info);
-    const symbols = [...new Set(ours.map((x) => x.info!.symbol))];
+    const open = ours.filter((x) => openIds.has(x.info!.marketId.toLowerCase()));
+    const symbols = [...new Set(open.map((x) => x.info!.symbol))];
     const depth = new Map(await Promise.all(symbols.map(async (s) => [s, await latestDepthRun(db, chainId, s)] as const)));
     const limits: Record<string, OracleLimit> = {};
     const stocks: Snapshot["stocks"] = symbols.map((symbol) => {
-      const mine = ours.filter((x) => x.info!.symbol === symbol);
+      const mine = open.filter((x) => x.info!.symbol === symbol);
       const first = mine[0]!.v;
       const session = SESSIONS[first.session] ?? "UNKNOWN";
       // The strict default is the open check on chain: the shortest maxOracleAge among the stock's markets.
@@ -276,7 +282,7 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
         maxPositionUsdRaw: v.maxPositionUsd,
         totalSupplyRaw: v.totalSupplyAssets,
         totalBorrowRaw: v.totalBorrowAssets,
-        depth: (depth.get(info!.symbol) ?? []).map((d) => ({ direction: d.direction, sizeUsdRaw: BigInt(d.sizeUsdRaw), deviationBps: d.deviationBps, measuredAt: d.measuredAt })),
+        depth: (openIds.has(v.marketId.toLowerCase()) ? (depth.get(info!.symbol) ?? []) : []).map((d) => ({ direction: d.direction, sizeUsdRaw: BigInt(d.sizeUsdRaw), deviationBps: d.deviationBps, measuredAt: d.measuredAt })),
       })),
       nextCloseAt: Number(nextCloseAt),
       heartbeats: beats.map((b) => ({ name: b.name as KeeperName, lastBeatAt: Math.floor(b.lastBeatAt.getTime() / 1000), lastError: b.lastError })),
