@@ -96,17 +96,19 @@ contract AddMarketsTest is Test {
     }
 
     function test_deploymentFileKeepsOldMarketsAndAddsNewOnes() public view {
+        uint256 before = _count(deployment);
         string memory updated = script.updatedDeployment(config, deployment, added);
         vm.parseJson(updated);
         assertEq(
             vm.parseJsonBytes32(updated, ".markets[0].marketId"),
             vm.parseJsonBytes32(deployment, ".markets[0].marketId")
         );
-        assertEq(vm.parseJsonBytes32(updated, ".markets[5].marketId"), Id.unwrap(added.ids[0]));
-        assertEq(vm.parseJsonString(updated, ".markets[12].symbol"), "TSLA");
-        assertEq(vm.parseJsonString(updated, ".markets[12].side"), "short");
+        assertEq(vm.parseJsonBytes32(updated, _at(before, ".marketId")), Id.unwrap(added.ids[0]));
+        assertEq(vm.parseJsonString(updated, _at(before + 7, ".symbol")), "TSLA");
+        assertEq(vm.parseJsonString(updated, _at(before + 7, ".side")), "short");
         assertEq(
-            vm.parseJsonAddress(updated, ".markets[12].loanToken"), vm.parseJsonAddress(config, ".markets[7].stock")
+            vm.parseJsonAddress(updated, _at(before + 7, ".loanToken")),
+            vm.parseJsonAddress(config, ".markets[7].stock")
         );
         assertEq(vm.parseJsonAddress(updated, ".timelock"), address(timelock));
     }
@@ -130,5 +132,13 @@ contract AddMarketsTest is Test {
 
     function _oldMarket(uint256 i) internal view returns (Id) {
         return Id.wrap(vm.parseJsonBytes32(deployment, string.concat(".markets[", vm.toString(i), "].marketId")));
+    }
+
+    function _count(string memory json) internal view returns (uint256 n) {
+        while (vm.keyExistsJson(json, _at(n, ""))) ++n;
+    }
+
+    function _at(uint256 i, string memory field) internal pure returns (string memory) {
+        return string.concat(".markets[", vm.toString(i), "]", field);
     }
 }
