@@ -56,6 +56,10 @@ export const tokens = {
   aQQQ: { address: "0x1446501E886c7f830DB9b494A1890cBCCC072f57", decimals: 18 },
   aHOOD: { address: "0x5a4860adDCc094FcE026384caeEcb1e634DD9af4", decimals: 18 },
   aBIL: { address: "0x4FC5B9f8933597D3ecf84d0611687E1Dc8DD576f", decimals: 18 },
+  wQQQx: { address: "0x4C1AE29c159838fC1b224636E28E086EB69101f7", decimals: 18 },
+  wNVDAx: { address: "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5", decimals: 18 },
+  wSPYx: { address: "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540", decimals: 18 },
+  wTSLAx: { address: "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171", decimals: 18 },
 } as const satisfies Record<string, TokenInfo>;
 
 /** Contracts we use but did not deploy on Base. Each was confirmed to have code on Base mainnet (05, Base). */
