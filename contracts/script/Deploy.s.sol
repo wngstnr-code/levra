@@ -70,7 +70,7 @@ contract Deploy is Script {
         address[] oracles;
     }
 
-    function run() external {
+    function run() external virtual {
         string memory json = vm.readFile(vm.envOr("DEPLOY_CONFIG", string("config/monad.json")));
         address deployer = msg.sender;
         address feeRecipient = vm.envOr("FEE_RECIPIENT", deployer);
