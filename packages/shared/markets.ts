@@ -97,6 +97,26 @@ export const xlayerStocks = {
   GOOGL: xStock("GOOGL", "Wrapped Alphabet xStock", "0x64B67C4C176E78064E0470a062C83c17AE0FA779"),
 } as const satisfies Record<XLayerStockSymbol, XLayerStock>;
 
+export type MonadChainlinkSymbol = "QQQ" | "NVDA" | "SPY" | "TSLA";
+export type MonadChainlinkStock = ChainlinkStock<MonadChainlinkSymbol, `w${MonadChainlinkSymbol}x`>;
+
+function monadXStock(symbol: MonadChainlinkSymbol, name: string, priceFeed: Address): MonadChainlinkStock {
+  const tokenSymbol = `w${symbol}x` as const;
+  const token = tokens[tokenSymbol];
+  return { symbol, name, tokenSymbol, token: token.address, decimals: token.decimals, priceFeed };
+}
+
+/**
+ * Wrapped xStocks on Monad priced by Chainlink's feeds (D-121, 05). They take over new positions from the
+ * Anchored stocks in `stocks`, which stay for closes. Same tokens as on X Layer, different feeds.
+ */
+export const monadChainlinkStocks = {
+  QQQ: monadXStock("QQQ", "Wrapped Nasdaq xStock", "0x7CA45B17D8D43059a222dEC5d991B613F61c02d9"),
+  NVDA: monadXStock("NVDA", "Wrapped NVIDIA xStock", "0x03ffa4673c060339E6a8E5Ba1a12B3301c966bf0"),
+  SPY: monadXStock("SPY", "Wrapped SP500 xStock", "0x2e2dA5717eDE960F8b77Af4cFcBDC4Ca3099006D"),
+  TSLA: monadXStock("TSLA", "Wrapped Tesla xStock", "0xE42022cCe1913626AE4297B99291d3Ba24Cc9281"),
+} as const satisfies Record<MonadChainlinkSymbol, MonadChainlinkStock>;
+
 export const stocksByChain = { 143: stocks, 8453: baseStocks, 196: xlayerStocks } as const satisfies Record<
   ChainId,
   Record<string, Stock | ChainlinkStock>
@@ -109,21 +129,48 @@ export function findStock(chainId: ChainId, symbol: string): AnyStock | undefine
   return Object.hasOwn(list, symbol) ? list[symbol] : undefined;
 }
 
-export type MarketInfo = DeployedMarket & { stock: AnyStock };
+/** Stocks a deployment's markets may use besides `stocksByChain`, because two stocks share a symbol (D-121). */
+const moreStocksByChain: Partial<Record<ChainId, Record<string, AnyStock>>> = { 143: monadChainlinkStocks };
+
+/**
+ * `closeOnly`: a later market in the same deployment has the same symbol and side, so this one is kept for
+ * closes and history only (the Anchored markets on Monad after D-121). Its opening is disabled onchain.
+ * `listMarkets` always sets it; it is optional only so older hand-built values still type check.
+ */
+export type MarketInfo = DeployedMarket & { stock: AnyStock; closeOnly?: boolean };
+
+function sameAddress(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
+/** The stock of a market, matched by symbol and by the market's stock token. */
+function stockOfMarket(chainId: ChainId, market: DeployedMarket): AnyStock | undefined {
+  const token = market.side === "long" ? market.collateralToken : market.loanToken;
+  const lists: Record<string, AnyStock>[] = [stocksByChain[chainId], moreStocksByChain[chainId] ?? {}];
+  for (const list of lists) {
+    const stock = Object.hasOwn(list, market.symbol) ? list[market.symbol] : undefined;
+    if (stock && sameAddress(stock.token, token)) return stock;
+  }
+  return undefined;
+}
 
 /** Deployed markets joined with their stock on the deployment's chain. An unknown chain or stock is an error. */
 export function listMarkets(deployment: Deployment): MarketInfo[] {
   const chainId = deployment.chainId;
   if (!isChainId(chainId)) throw new Error(`Unknown chain in deployment: ${chainId}`);
-  return deployment.markets.map((market) => {
-    const stock = findStock(chainId, market.symbol);
+  const markets = deployment.markets;
+  return markets.map((market, i) => {
+    const stock = stockOfMarket(chainId, market);
     if (!stock) throw new Error(`Unknown stock in deployment: ${market.symbol}`);
-    return { ...market, stock };
+    const closeOnly = markets.slice(i + 1).some((m) => m.symbol === market.symbol && m.side === market.side);
+    return { ...market, stock, closeOnly };
   });
 }
 
+/** The market for new positions: the newest one with this symbol and side. */
 export function findMarket(deployment: Deployment, symbol: string, side: DeployedMarket["side"]): MarketInfo {
-  const market = listMarkets(deployment).find((m) => m.symbol === symbol && m.side === side);
+  const matches = listMarkets(deployment).filter((m) => m.symbol === symbol && m.side === side);
+  const market = matches[matches.length - 1];
   if (!market) throw new Error(`No ${side} market for ${symbol} in this deployment`);
   return market;
 }
