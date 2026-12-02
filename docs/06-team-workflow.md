@@ -29,6 +29,10 @@ If you find a problem in someone else's folder: do not fix it yourself. Write it
 - A PR that touches `packages/shared/` or the interface docs: must be approved by the file owner and the people affected.
 - Code changes never go straight to `main`: always a branch and a PR. Docs-only changes (`docs/`, `CLAUDE.md`, READMEs) may be pushed straight to `main`, as in CLAUDE.md section 4.
 - Open every PR from `main`, never on top of another open branch. If a task needs another unmerged one, say so in the PR and merge them in order.
+- Rules on `main` (GitHub rulesets, X-01, 2 December 2026):
+  - "main: CI must pass": a PR merges only when the `Contracts`, `Packages` and `Static analysis` checks of the CI workflow pass. They run on every PR. The path-filtered checks (`Backend`, `web`, `Contract invariants`) are not required, since a check that does not run would block the PR forever. All three of us can bypass, so docs-only pushes to `main` still work; bypassing a red PR is a deliberate tick in the merge box, never the default, and is written in the PR.
+  - "main: no force push or deletion": nobody can force-push or delete `main`, with no bypass.
+  - `.github/CODEOWNERS` requests a review from the owner of each touched folder automatically.
 
 ### Avoiding merge conflicts in shared docs
 

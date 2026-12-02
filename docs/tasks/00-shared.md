@@ -8,10 +8,11 @@ Marking: `- [ ]` not started, `- [~]` in progress, `- [x]` done. Every task has 
 
 ## M0. Foundation
 
-- [~] **X-01 · Monorepo and repo rules** (driver: Wangsit)
+- [x] **X-01 · Monorepo and repo rules** (driver: Wangsit)
   - Do: create the repo with the layout in 02; pnpm workspaces and Turborepo; `CODEOWNERS` per 06; branch protection on `main`; PR template; MIT license file.
   - Done when: all three have cloned it, a PR to `main` requires passing CI, and GitHub requests review from the right owner automatically.
   - Note: done so far: private repo `wngstnr-code/levra`, pnpm workspaces, Turborepo, PR template, MIT license, `CODEOWNERS`. Dharu has joined. Still to do: Nabil accepts the invitation, branch protection on `main`, and a required CI check once CI exists.
+  - Note: closed on 2 December 2026. Rulesets on `main`: "main: CI must pass" (`Contracts`, `Packages`, `Static analysis` required on every PR; the three of us may bypass, for docs-only pushes) and "main: no force push or deletion" (no bypass). CODEOWNERS requests the owner's review automatically. Described in 06, "Branches and PRs".
 
 - [x] **X-02 · Product name and domain** (driver: Nabil)
   - Do: agree on a name; check the domain and social handles; answer Q-01.
