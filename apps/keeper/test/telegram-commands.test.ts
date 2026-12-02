@@ -137,7 +137,8 @@ describe("chat commands (BE-78)", () => {
     const { api } = fakeApi();
     expect(await answer(ctx(api), "/session")).toBe(
       [
-        "Monad: regular, next close 2026-11-27 18:00 UTC",
+        // Monad prices new positions through Chainlink feeds since D-121, so it has no sessions either.
+        "Monad: open, next close 2026-11-27 18:00 UTC",
         "Base: open, next close 2026-11-27 18:00 UTC",
         "X Layer: open, next close 2026-11-27 18:00 UTC (Wall Street Clock circuit: regular)",
       ].join("\n"),

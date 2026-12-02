@@ -10,8 +10,9 @@ import {
   type Position,
   type RiskCheck,
 } from "@levra/shared/api";
+import { MONAD_CHAIN_ID } from "@levra/shared/addresses";
 import type { ChainId } from "@levra/shared/chains";
-import { findStock, stocksByChain } from "@levra/shared/markets";
+import { findStock, monadChainlinkStocks, stocksByChain, type AnyStock } from "@levra/shared/markets";
 import { z } from "zod";
 
 /** The public API, called the way the MCP server calls it (BE-77): no keys, the app quotes again before anyone signs. */
@@ -203,8 +204,15 @@ const sessionName = (s: string) => s.toLowerCase().replace("_", " ");
 
 /** Chainlink feeds carry no session, so their oracle reports only Regular or Closed: Regular there means open, pre-market and after-hours included. */
 function feedsWithoutSessions(chainId: number): boolean {
+  if (chainId === MONAD_CHAIN_ID) return true;
   const list: Record<string, object> | undefined = (stocksByChain as Record<number, Record<string, object>>)[chainId];
   return list !== undefined && Object.values(list).some((stock) => "priceFeed" in stock);
+}
+
+/** The stock a symbol trades as for new positions: on Monad the Chainlink xStock, else the Anchored one (D-121). */
+function stockForSymbol(chainId: ChainId, symbol: string): AnyStock | undefined {
+  if (chainId === MONAD_CHAIN_ID && Object.hasOwn(monadChainlinkStocks, symbol)) return monadChainlinkStocks[symbol as keyof typeof monadChainlinkStocks];
+  return findStock(chainId, symbol);
 }
 
 function sessionLine(chain: LiveChain, s: z.infer<typeof sessionInfo>): string {
@@ -302,7 +310,7 @@ async function addAction(api: LevraApi, wallet: string, chains: LiveChain[], sym
   const found = await findPosition(api, wallet, chains, symbol, side, args[1]);
   if ("error" in found) return found.error;
   // A short's collateral is USDC; a long's is the stock token itself.
-  const decimals = side === "short" ? USDC_DECIMALS : findStock(found.chain.chainId, symbol)?.decimals;
+  const decimals = side === "short" ? USDC_DECIMALS : stockForSymbol(found.chain.chainId, symbol)?.decimals;
   const amount = args[0] && decimals !== undefined ? parseAmount(args[0], decimals) : null;
   if (!amount) return `Usage: /add SYMBOL long|short AMOUNT [chain]: ${side === "short" ? "USDC" : `${symbol} shares`} to add, for example /add ${symbol} ${side} ${side === "short" ? "50" : "0.5"}.`;
   const request = { user: wallet, marketId: found.position.marketId, action: "add", amountRaw: amount.toString() };

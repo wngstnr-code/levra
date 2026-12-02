@@ -2,7 +2,6 @@ import { protectedPositions, type Db } from "@levra/db";
 import type { SwapSource } from "@levra/swap";
 import { tokensByChain } from "@levra/shared/addresses";
 import { isChainId, type ChainId } from "@levra/shared/chains";
-import { findStock } from "@levra/shared/markets";
 import { lensAbi, marginRouterAbi, morphoAbi, morphoOracleAbi, riskManagerAbi } from "@levra/shared/abis";
 import { nextCloseAfter } from "@levra/shared/calendar";
 import type { Deployment } from "@levra/shared/deployments";
@@ -23,6 +22,7 @@ import {
 import { scheduleForChain } from "../calendar/poster";
 import { morphoOn } from "../chain";
 import type { Job } from "../runner";
+import { stockOf } from "../stocks";
 
 /** The protector acts in the last 30 minutes before a close (04, pre-close timeline). */
 export const PRE_CLOSE_SECONDS = 30 * 60;
@@ -269,11 +269,8 @@ export function createProtector({ client, wallet, deployment, swap, nextClose = 
   const slip = BigInt(slippageBps);
   if (!isChainId(deployment.chainId)) throw new Error(`Deployment is for chain ${deployment.chainId}, which has no addresses in packages/shared`);
   const chain: ChainId = deployment.chainId;
-  const decimalsOf = (market: Deployment["markets"][number]) => {
-    const stock = findStock(chain, market.symbol);
-    if (!stock) throw new Error(`${market.symbol} is not a stock on chain ${chain}`);
-    return { quote: tokensByChain[chain].USDC.decimals, stock: stock.decimals };
-  };
+  const stockOfMarket = stockOf(deployment);
+  const decimalsOf = (market: Deployment["markets"][number]) => ({ quote: tokensByChain[chain].USDC.decimals, stock: stockOfMarket(market).decimals });
 
   return {
     name: "protector",
