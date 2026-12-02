@@ -200,8 +200,10 @@ export function createChainReader(client: PublicClient, deployment: Deployment) 
         ],
       });
       const [all, block] = await Promise.all([markets(), latestBlock()]);
+      // The oracle of new positions: a close-only Anchored market on Monad (D-121) keeps its last session.
+      const lead = all.find((m) => !m.info.closeOnly) ?? all[0];
       return {
-        session: all[0]?.session ?? "UNKNOWN",
+        session: lead?.session ?? "UNKNOWN",
         closedRegime,
         nextCloseAt: nextCloseAt === 0n ? null : Number(nextCloseAt),
         preCloseWindow: Number(preCloseWindow),

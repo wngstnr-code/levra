@@ -131,15 +131,16 @@ export async function deviationHistory(db: Db, chainId: number, symbol: string, 
  * Oracle price of a stock at every multiple of `bucketSeconds` from `fromSeconds` to `toSeconds` (unix, both aligned),
  * oldest first: the last `PriceUpdated` write at or before each time, so the price is carried forward while the
  * oracle does not write, as the oracle itself does (BE-24). Times before the first recorded write are left out.
+ * `source` keeps the rows of one oracle (`price_id`), for a symbol two oracles price (Monad QQQ, D-121).
  */
-export async function oraclePriceSeries(db: Db, chainId: number, symbol: string, fromSeconds: number, toSeconds: number, bucketSeconds: number) {
+export async function oraclePriceSeries(db: Db, chainId: number, symbol: string, fromSeconds: number, toSeconds: number, bucketSeconds: number, source?: string) {
   if (toSeconds < fromSeconds) return [];
   const rows = (await db.execute(sql`
     select extract(epoch from t)::bigint as at, p.price
     from generate_series(to_timestamp(${fromSeconds}::bigint), to_timestamp(${toSeconds}::bigint), make_interval(secs => ${bucketSeconds})) as t
     cross join lateral (
       select price_e8::text as price from oracle_updates
-      where chain_id = ${chainId} and symbol = ${symbol} and block_time <= t
+      where chain_id = ${chainId} and symbol = ${symbol} and block_time <= t${onlySource(source)}
       order by block_time desc, block_number desc nulls last, log_index desc nulls last, round_id desc
       limit 1
     ) p
@@ -148,11 +149,15 @@ export async function oraclePriceSeries(db: Db, chainId: number, symbol: string,
   return rows.map((r) => ({ timestamp: Number(r.at), oraclePriceE8: r.price }));
 }
 
+function onlySource(source?: string) {
+  return source ? sql` and lower(price_id) = ${source.toLowerCase()}` : sql``;
+}
+
 /** The most recent recorded oracle price of a stock and the block time of its write, or null when none is recorded. */
-export async function latestOraclePrice(db: Db, chainId: number, symbol: string) {
+export async function latestOraclePrice(db: Db, chainId: number, symbol: string, source?: string) {
   const rows = (await db.execute(sql`
     select extract(epoch from block_time)::bigint as at, price_e8::text as price from oracle_updates
-    where chain_id = ${chainId} and symbol = ${symbol}
+    where chain_id = ${chainId} and symbol = ${symbol}${onlySource(source)}
     order by block_time desc, block_number desc nulls last, log_index desc nulls last, round_id desc
     limit 1
   `)) as unknown as { at: string; price: string }[];
