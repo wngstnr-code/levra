@@ -9,7 +9,7 @@ import { baseDeployment } from "./deployments.base";
 import { monadDeployment } from "./deployments.monad";
 import { readDeployment } from "./deployments.node";
 import { xlayerDeployment } from "./deployments.xlayer";
-import { baseStocks, findMarket, isStockSymbol, listMarkets, stocks, stocksByChain } from "./markets";
+import { baseStocks, findMarket, isStockSymbol, listMarkets, monadChainlinkStocks, stocks, stocksByChain, type MarketInfo } from "./markets";
 
 const forkFile = fileURLToPath(new URL("../../contracts/deployments/fork.json", import.meta.url));
 
@@ -109,6 +109,29 @@ describe("deployment", () => {
     expect(market.stock.tokenSymbol).toBe("aQQQ");
     expect(market.collateralToken).toBe(market.stock.token);
     expect(() => findMarket(sample, "QQQ", "short")).toThrow();
+  });
+
+  it("keeps an Anchored market for closes once a Chainlink market takes its symbol and side (D-121)", () => {
+    const old = sample.markets[0];
+    const next = {
+      ...old,
+      marketId: `0x${"ab".repeat(32)}`,
+      oracle: "0x0000000000000000000000000000000000000001",
+      collateralToken: monadChainlinkStocks.QQQ.token,
+    };
+    const both = parseDeployment({ ...sample, markets: [old, next] });
+    const [first, second] = listMarkets(both) as [MarketInfo, MarketInfo];
+    expect(first.stock.tokenSymbol).toBe("aQQQ");
+    expect(first.closeOnly).toBe(true);
+    expect(second.stock.tokenSymbol).toBe("wQQQx");
+    expect(second.closeOnly).toBe(false);
+    expect(findMarket(both, "QQQ", "long").marketId).toBe(next.marketId);
+    expect(listMarkets(parseDeployment(sample)).every((m) => !m.closeOnly)).toBe(true);
+  });
+
+  it("matches the stock by its token, not by the symbol alone", () => {
+    const wrongToken = { ...sample, markets: [{ ...sample.markets[0], collateralToken: tokens.aHOOD.address }] };
+    expect(() => listMarkets(parseDeployment(wrongToken))).toThrow();
   });
 
   it("rejects a file with a missing address or an unknown stock", () => {
