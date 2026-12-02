@@ -382,6 +382,28 @@ Our geo-blocking list is an open decision (Q-24). Earlier docs said "outside the
 | Vercel Web Analytics | Counts page views without cookies. The app also sends five funnel steps with no amounts or addresses (`apps/web/lib/metrics.ts`): `sign_in_opened`, `confirm_opened`, `position_opened`, `deposit_address_shown`, `supply_confirmed`. Custom events need a paid Vercel plan; on Hobby only page views are kept | From documentation. Not checked on the dashboard (FE-54) |
 | Local fork | Anvil 1.8.3 forks Monad through the public RPC. Reads and an impersonated `approve` work | Verified for those calls only (SC-02) |
 
+## Monad: Chainlink xStocks feeds (D-121)
+
+Read onchain on 2 December 2026 around 07:50 UTC through `rpc2.monad.xyz`, for the move from Anchored (D-121, SC-90).
+
+| Item | Finding | Status |
+|---|---|---|
+| Feed directory | Chainlink's directory for Monad (`reference-data-directory.vercel.app/feeds-monad-mainnet.json`, the data behind docs.chain.link) lists 113 feeds, 6 of them `TokenizedEquities`: wQQQx, wNVDAx, wSPYx, wTSLAx, wSPCXx and wEWYx, each "(Calculated)", heartbeat 3,600 s, deviation 0.05%, market hours `us_equities_24/5`. No feed for HOOD, BIL or GOOGL | Verified |
+| wQQQx / USD | `0x7CA45B17D8D43059a222dEC5d991B613F61c02d9`, answer 664.72 USD, written 17 minutes before the read | Verified onchain |
+| wNVDAx / USD | `0x03ffa4673c060339E6a8E5Ba1a12B3301c966bf0`, answer 153.67 USD, 5 minutes old | Verified onchain |
+| wSPYx / USD | `0x2e2dA5717eDE960F8b77Af4cFcBDC4Ca3099006D`, answer 741.31 USD, 40 minutes old | Verified onchain |
+| wTSLAx / USD | `0xE42022cCe1913626AE4297B99291d3Ba24Cc9281`, answer 418.37 USD, 16 minutes old | Verified onchain |
+| wSPCXx / USD, wEWYx / USD | `0x7577154038de77668d0188baF47707EDcd86d0b3`, `0x54D1645F9C1338f63407Fa64156eCeD9e195AB25` | In the directory, not read |
+| Feed contract | 8 decimals, aggregator `DualAggregator 1.0.0` (wQQQx: `0xd2AA78Fa96E7B49e1D678151818204B638fb1293`), `minAnswer = 1`, `maxAnswer` near the int192 maximum, so our adapter needs its own bounds (D-69, D-89) | Verified onchain for wQQQx |
+| Feed owner | All six proxies are owned by `0x73877Fe34aA2b162430CeF680FEA268B8Ec1c4F1`, a Safe 1.3.0, 4 of 9 (a different address from the X Layer owner, the same shape) | Verified onchain |
+| Weekends and holidays | Not measured on Monad yet. Assumed to be the X Layer rule (stop Friday 20:00 ET, reopen Sunday 20:00 ET, stop at 20:00 ET before a holiday) until BE-103 records it | Not verified |
+| Wrapped tokens | wQQQx `0x4C1AE29c159838fC1b224636E28E086EB69101f7` (supply 1,428), wNVDAx `0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5` (5,243), wSPYx `0xE7E553Cd128F0011777323A0b44a7b96EA1CB540` (1,311), wGOOGLx `0xf8c5308F80E459bb53d9EbE689854d9cBb2Caa6f` (0): the same addresses as on X Layer. Underlying: QQQx `0xa753A7395cAe905Cd615Da0B82A53E0560f250af`, NVDAx `0xc845b2894dBddd03858fd2D643B4eF725fE0849d`, SPYx `0x90A2a4c76b5D8c0bc892A69EA28Aa775a8f2dD48`. wTSLAx address not found yet | Verified onchain, wTSLAx not verified |
+| Token controls | wQQQx: implementation `0x76c6851e...5583`, `pauser()` `0x8768cDA7A463DAe1baA6b2500EFB025ebd7FFC50`, `isPaused()` false, owner `0x49754062E35f7591B93cc4F9915965be89643a65`, 1 wQQQx = 1.00346 QQQx; QQQx: implementation `0x65c40d62...f19b`, the same pauser, `sanctionsList()` `0x615Dd3B9445A94334C1579F68115042D77CC7c44`. All the same as on X Layer ("Wrapped xStocks" below) | Verified onchain for wQQQx and QQQx |
+| xStocks factories | `XStocksFactory` `0x9768d3956a850913fb74594ebf40dff9b5b576f3`, `WrappedXStocksFactory` `0x28b40fc9dde267a91ed739961042ca34d5a1db2a` (from the Monad protocols registry, PR #515), both have code | Code verified onchain |
+| Swap depth | KyberSwap routes USDC to wQQQx, wNVDAx and wSPYx through Uniswap v4, Kuru, Hanji and the ERC-4626 wrapper. $1,000 and $10,000 buys came within 3 to 46 bps of the feed (wQQQx +3 bps at $1,000) | Measured once, 2 December 2026 |
+| Morpho markets | No Morpho market on Monad has a wrapped xStock as collateral (Morpho API, 152 markets on chain 143). Ours will be the first | Read from the Morpho API |
+| Owner path | `RiskManager` and `MarginRouter` on Monad are owned by the timelock `0xf1F6...14Dd`, `getMinDelay()` 172,800 s (48 hours). The USDC vault is owned by the team Safe with a 86,400 s (24 hour) timelock. The router's swap targets are fixed at deployment and KyberSwap is one, so the router stays | Verified onchain |
+
 ## Base (chain 8453)
 
 Read from the Base RPC (`https://mainnet.base.org`, block 59495063), the Morpho API, Sourcify, Morpho Docs and Base Docs on 19 November 2026, around 11:00 to 12:00 UTC (SC-70). Every address below has code on Base mainnet at that block. "Verified onchain" means a call to the contract returned the stated value. The transfer policy per token is SC-71 and is not covered here.
