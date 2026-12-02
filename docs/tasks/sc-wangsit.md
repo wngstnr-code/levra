@@ -209,10 +209,11 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
   - Do: deploy the audited code with the final numbers; verify in the block explorer; fill the markets with seed funds.
   - Done when: `deployments/monad.json` holds the production addresses; all contracts are verified; one full round (open, close, long, short, Earn) is run in production and recorded.
 
-- [~] **SC-61 · Public contract documentation**
+- [x] **SC-61 · Public contract documentation**
   - Do: the list of addresses, an explanation of the roles and of what the team can and cannot do, how to revoke the Morpho authorization without our app, a link to the audit report.
   - Done when: published on the Help page and in the README.
   - Note: written in `docs/public/contracts.md` from the deployed code: addresses, market IDs, what nobody can change, the five roles and who holds them today, what the owner can and cannot do, the protection rules, how to revoke the Morpho authorization and close directly on Morpho, and the risks outside our contracts. The root README lists the addresses and links to it. Still to do: the Help page (Nabil, FE), and the audit link when there is a report.
+  - Note: closed on 2 December 2026. #227 links the page from Help; read on the live app, `/monad/help`, `/base/help` and `/xlayer/help` all carry the link. Every address, market ID and oracle in the three deployment files is on the page, and the Monad owner and guardian were read onchain. The audit link is added with SC-54, when there is a report.
 
 ---
 
