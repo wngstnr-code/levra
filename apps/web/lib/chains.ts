@@ -4,7 +4,7 @@ import type { Deployment } from "@levra/shared/deployments";
 import { baseDeployment } from "@levra/shared/deployments/base";
 import { monadDeployment } from "@levra/shared/deployments/monad";
 import { xlayerDeployment } from "@levra/shared/deployments/xlayer";
-import { stocksByChain, type AnyStock } from "@levra/shared/markets";
+import { listMarkets, stocksByChain, type AnyStock, type MarketInfo } from "@levra/shared/markets";
 import { http, type Chain as ViemChain, type Transport } from "viem";
 import { base as baseDefaults, monad as monadDefaults, xLayer as xLayerDefaults } from "viem/chains";
 
@@ -35,6 +35,8 @@ export type WebChain = {
   usdc: { address: Address; decimals: number };
   priceSource: PriceSource;
   stocks: Record<string, AnyStock>;
+  /** Every deployed market with its stock. `closeOnly` ones only take closes (D-121). */
+  markets: MarketInfo[];
 };
 
 function build(id: ChainId, deployment: Deployment): WebChain {
@@ -56,6 +58,7 @@ function build(id: ChainId, deployment: Deployment): WebChain {
     usdc: tokensByChain[id].USDC,
     priceSource: id === 143 ? "anchored" : "chainlink",
     stocks: stocksByChain[id] as Record<string, AnyStock>,
+    markets: listMarkets(deployment),
   };
 }
 
@@ -76,22 +79,42 @@ export function webChainById(id: number): WebChain | undefined {
   return webChains.find((c) => c.id === id);
 }
 
-export function stockOn(chain: WebChain, symbol: string): AnyStock | null {
+/** Markets that take new positions: every market that is not close only. */
+export function openMarkets(chain: WebChain): MarketInfo[] {
+  return chain.markets.filter((m) => !m.closeOnly);
+}
+
+/**
+ * The stock behind a symbol. With a market id it is that market's stock, so a position on an old close-only market
+ * keeps its own token (aQQQ, not wQQQx). Without one it is the stock of the market that takes new positions.
+ */
+export function stockOn(chain: WebChain, symbol: string, marketId?: string): AnyStock | null {
+  if (marketId) {
+    const exact = chain.markets.find((m) => m.marketId.toLowerCase() === marketId.toLowerCase());
+    if (exact) return exact.stock;
+  }
+  const open = openMarkets(chain).find((m) => m.symbol === symbol);
+  if (open) return open.stock;
   return Object.hasOwn(chain.stocks, symbol) ? chain.stocks[symbol]! : null;
 }
 
 /** The stock symbol behind a token symbol, such as META for METAc. Tokens that are not a stock keep their own symbol. */
 export function stockSymbolOf(chain: WebChain, tokenSymbol: string): string {
-  return Object.values<AnyStock>(chain.stocks).find((s) => s.tokenSymbol === tokenSymbol)?.symbol ?? tokenSymbol;
+  const all = [...chain.markets.map((m) => m.stock), ...Object.values<AnyStock>(chain.stocks)];
+  return all.find((s) => s.tokenSymbol === tokenSymbol)?.symbol ?? tokenSymbol;
 }
 
-/** Stocks with at least one deployed market on the chain, in deployment order. */
+/** Stocks that can be traded now on the chain, in deployment order. */
 export function listedStocks(chain: WebChain): AnyStock[] {
-  return [...new Set(chain.deployment.markets.map((m) => m.symbol))].map((s) => stockOn(chain, s)).filter((s): s is AnyStock => s !== null);
+  const seen = new Map<string, AnyStock>();
+  for (const m of openMarkets(chain)) if (!seen.has(m.symbol)) seen.set(m.symbol, m.stock);
+  return [...seen.values()];
 }
 
+/** The market that takes new positions for a symbol and side, or null. */
 export function deployedMarketOn(chain: WebChain, symbol: string, side: "long" | "short") {
-  return chain.deployment.markets.find((m) => m.symbol === symbol && m.side === side) ?? null;
+  const matches = openMarkets(chain).filter((m) => m.symbol === symbol && m.side === side);
+  return matches[matches.length - 1] ?? null;
 }
 
 /** Puts the chain into an app path: /markets becomes /base/markets. */
