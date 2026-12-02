@@ -1,0 +1,63 @@
+/* Rolling text links: the label slides up to its copy. */
+.roll .roll-inner { transition: transform 0.45s cubic-bezier(0.45, 0, 0.25, 1); }
+.roll:hover .roll-inner,
+.roll:focus-visible .roll-inner { transform: translateY(-100%); }
+
+/* Card frames share the button's light and echo; the image grows a little. */
+.glow-card img { transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.glow-card:hover img { transform: scale(1.1); }
+
+/* The filled button keeps its radial fill and white label at rest. */
+.glow[data-fill="solid"] .glow-fill { fill: #5b5bf5; }
+.glow[data-fill="solid"] .glow-hover { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .roll .roll-inner,
+  .glow-card img { transition: none; }
+}
+
+/* Classic phones hover in place, each a little out of step. */
+@keyframes device-float {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0 -10px; rotate: 1.2deg; }
+}
+.device-float { animation: device-float 5.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .device-float { animation: none; }
+}
+
+/* Blinking block cursor on the LCD button. */
+@keyframes lcd-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The LCD button tears for a moment before it settles on black. */
+@keyframes lcd-glitch {
+  0% {
+    clip-path: inset(0 0 55% 0);
+    transform: translateX(-3px);
+    box-shadow: 3px 0 0 #ff2a6d, -3px 0 0 #2de2e6;
+  }
+  25% {
+    clip-path: inset(40% 0 0 0);
+    transform: translateX(3px);
+    box-shadow: -3px 0 0 #ff2a6d, 3px 0 0 #2de2e6;
+  }
+  50% {
+    clip-path: inset(10% 0 30% 0);
+    transform: translateX(-2px);
+  }
+  75% {
+    clip-path: inset(0);
+    transform: translateX(1px);
+    box-shadow: 2px 0 0 #ff2a6d, -2px 0 0 #2de2e6;
+  }
+  100% {
+    clip-path: inset(0);
+    transform: none;
+    box-shadow: none;
+  }
+}
