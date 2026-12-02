@@ -1,10 +1,8 @@
 import { dexQuotes, marketRates } from "@levra/db";
 import { MID_PROBE_USD_RAW, SwapError, dexMidPriceE8, type SwapSource } from "@levra/swap";
-import { external, tokens } from "@levra/shared/addresses";
-import { anchoredStockOracleAbi } from "@levra/shared/abis";
 import { BPS, signedDeviationBps, stockForUsd, swapPriceE8 } from "@levra/shared/math";
 import type { Deployment } from "@levra/shared/deployments";
-import { stocks, type ChainlinkStock } from "@levra/shared/markets";
+import type { ChainlinkStock } from "@levra/shared/markets";
 import { and, desc, eq } from "drizzle-orm";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Address, PublicClient } from "viem";
@@ -25,20 +23,8 @@ type Usdc = { address: Address; decimals: number };
 
 type Ctx = { swap: SwapSource; usdc: Usdc; pauseMs: number; runId: string; at: Date; calls: { n: number; limited: number } };
 
-/** Monad: every stock with the latest Anchored price. */
-export function anchoredPrices(client: PublicClient): () => Promise<PricedStock[]> {
-  return async () => {
-    const out: PricedStock[] = [];
-    for (const stock of Object.values(stocks)) {
-      const p = await client.readContract({ address: external.anchoredStockOracle, abi: anchoredStockOracleAbi, functionName: "latestPrice", args: [stock.priceId] });
-      out.push({ stock, oraclePriceE8: BigInt(p.price) });
-    }
-    return out;
-  };
-}
-
 /**
- * Base and X Layer: every stock with the latest answer of its Chainlink feed, scaled to 8 decimals. A feed with no
+ * Every chain (Monad since D-121): every stock with the latest answer of its Chainlink feed, scaled to 8 decimals. A feed with no
  * positive answer is left out, since the sell sizes are worked out from the price.
  */
 export function chainlinkPrices(reader: FeedReader, list: readonly ChainlinkStock[]): () => Promise<PricedStock[]> {
@@ -127,14 +113,14 @@ export type MarketDepthOptions = {
   pauseMs?: number;
   /** With a deployment, each run also stores a rate snapshot of every market (BE-23). */
   deployment?: Deployment | null;
-  /** The chain's stocks with their oracle price. Monad's Anchored stocks by default. */
-  prices?: () => Promise<PricedStock[]>;
-  /** The chain's USDC. Monad's by default. */
-  usdc?: Usdc;
+  /** The chain's stocks with their oracle price. */
+  prices: () => Promise<PricedStock[]>;
+  /** The chain's USDC. */
+  usdc: Usdc;
 };
 
 /** Measures the DEX mid price of every stock on each run, and the full depth table once a day (BE-04, BE-96 per chain). */
-export function createMarketDepth({ client, swap, intervalMs = 600_000, depthEveryMs = 86_400_000, pauseMs = 300, deployment = null, prices = anchoredPrices(client), usdc = tokens.USDC }: MarketDepthOptions): Job {
+export function createMarketDepth({ client, swap, intervalMs = 600_000, depthEveryMs = 86_400_000, pauseMs = 300, deployment = null, prices, usdc }: MarketDepthOptions): Job {
   return {
     name: "marketDepth",
     intervalMs,

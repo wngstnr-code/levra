@@ -4,7 +4,10 @@ import { and, desc, eq } from "drizzle-orm";
 import pino from "pino";
 import { createPublicClient, http } from "viem";
 import { monad } from "viem/chains";
-import { DEPTH_SIZES_USD, createMarketDepth } from "./depth";
+import { tokens } from "@levra/shared/addresses";
+import { monadChainlinkStocks } from "@levra/shared/markets";
+import { chainFeedReader } from "../oracle/chainlink";
+import { DEPTH_SIZES_USD, chainlinkPrices, createMarketDepth } from "./depth";
 
 /**
  * Prints the latest full Monad depth run as a markdown table. With `--measure`, runs a full measurement first.
@@ -12,7 +15,7 @@ import { DEPTH_SIZES_USD, createMarketDepth } from "./depth";
  */
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
-// The depth job measures Anchored stocks through KyberSwap on Monad only, until BE-96.
+// Monad's wrapped xStocks through KyberSwap, against their Chainlink feeds (D-121).
 const MONAD = 143;
 const { db, close } = createDb(url, { max: 1 });
 
@@ -20,10 +23,13 @@ try {
   if (process.argv.includes("--measure")) {
     const rpc = process.env.MONAD_RPC_URL;
     if (!rpc) throw new Error("MONAD_RPC_URL is not set");
+    const client = createPublicClient({ chain: monad, transport: http(rpc) });
     const job = createMarketDepth({
-      client: createPublicClient({ chain: monad, transport: http(rpc) }),
+      client,
       swap: createKyber({ baseUrl: process.env.KYBER_BASE_URL || KYBER_MONAD_URL, clientId: process.env.KYBER_CLIENT_ID || "levra" }),
       depthEveryMs: 0,
+      prices: chainlinkPrices(chainFeedReader(client), Object.values(monadChainlinkStocks)),
+      usdc: tokens.USDC,
     });
     console.error(JSON.stringify(await job.run({ db, chainId: MONAD, logger: pino({ level: "warn" }), signal: new AbortController().signal })));
   }
@@ -41,7 +47,7 @@ try {
       rows.find((r) => r.symbol === symbol && r.kind === kind && (size === undefined || r.sizeUsdRaw === String(BigInt(size) * 1_000_000n)));
     const mid = of("mid");
     const cells = DEPTH_SIZES_USD.flatMap((s) => [of("buy", s), of("sell", s)].map((r) => pct(r?.priceImpactBps ?? null, r?.error ?? null)));
-    lines.push(`| a${symbol} | ${usd(mid?.oraclePriceE8 ?? null)} | ${usd(mid?.midPriceE8 ?? null)} | ${pct(mid?.deviationBps ?? null, mid?.error ?? null)} | ${cells.join(" | ")} |`);
+    lines.push(`| ${symbol} | ${usd(mid?.oraclePriceE8 ?? null)} | ${usd(mid?.midPriceE8 ?? null)} | ${pct(mid?.deviationBps ?? null, mid?.error ?? null)} | ${cells.join(" | ")} |`);
   }
   console.log(`Run ${last.runId}. Price impact against the DEX mid price; positive is worse for the trader.\n`);
   console.log(lines.join("\n"));

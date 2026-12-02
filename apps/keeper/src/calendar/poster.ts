@@ -1,6 +1,5 @@
 import { observedClosedStretches, type Db } from "@levra/db";
 import { riskManagerAbi } from "@levra/shared/abis";
-import { MONAD_CHAIN_ID } from "@levra/shared/addresses";
 import { FEED_SCHEDULE, nextCloseAfter, scheduleFromStretches, type SessionSchedule } from "@levra/shared/calendar";
 import type { Deployment } from "@levra/shared/deployments";
 import { type Account, type Chain, type PublicClient, type Transport, type WalletClient } from "viem";
@@ -35,10 +34,11 @@ export type ScheduleSource = (db: Db, chainId: number) => Promise<SessionSchedul
 export const scheduleFromLogger: ScheduleSource = async (db, chainId) => scheduleFromStretches(await observedClosedStretches(db, chainId));
 
 /**
- * The schedule each chain's oracle follows: Anchored on Monad, learned from its sessions; the Chainlink feeds on Base and
- * X Layer, which have no session field, so their fixed weekly freeze (04, BE-30).
+ * The schedule the oracles of new positions follow on every chain: the Chainlink feeds, which have no session field, so
+ * their fixed weekly freeze (04, BE-30). Monad moved from Anchored to these feeds (D-121); its freeze is taken to be X
+ * Layer's until the first Monad weekend is recorded (BE-103). `scheduleFromLogger` stays for Anchored's own data.
  */
-export const scheduleForChain: ScheduleSource = async (db, chainId) => (chainId === MONAD_CHAIN_ID ? scheduleFromLogger(db, chainId) : FEED_SCHEDULE);
+export const scheduleForChain: ScheduleSource = async () => FEED_SCHEDULE;
 
 export type CalendarPosterOptions = {
   client: PublicClient;

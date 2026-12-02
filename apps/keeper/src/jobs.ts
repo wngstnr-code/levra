@@ -2,7 +2,7 @@ import { createKyber, KYBER_MONAD_URL } from "@levra/swap";
 import { tokensByChain, xlayerTapeout } from "@levra/shared/addresses";
 import { chains } from "@levra/shared/chains";
 import { readDeployment } from "@levra/shared/deployments/node";
-import { stocksByChain, type ChainlinkStock } from "@levra/shared/markets";
+import { monadChainlinkStocks, stocksByChain, type ChainlinkStock } from "@levra/shared/markets";
 import { createWalletClient, http, type Address, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { cctpArrivals } from "./alerts/arrivals";
@@ -21,7 +21,6 @@ import { createMonitor, webhookChannel, type TeamChannel } from "./monitor/job";
 import type { Logger } from "./logger";
 import { createOracleAgePoster } from "./oracle/age-poster";
 import { chainFeedReader, createChainlinkRecorder } from "./oracle/chainlink";
-import { createOracleRecorder } from "./oracle/recorder";
 import { createProtector } from "./protector/protector";
 import { levraApi } from "./telegram/commands";
 import { createTelegramBot } from "./telegram/job";
@@ -30,8 +29,8 @@ import { createIntents } from "@levra/intents";
 import type { Job } from "./runner";
 
 /**
- * The jobs of one keeper process, for the chain in CHAIN_ID (BE-95). Jobs that read the Anchored oracle run on Monad
- * only. Jobs that serve every chain once run only where KEEPER_GLOBAL is set.
+ * The jobs of one keeper process, for the chain in CHAIN_ID (BE-95). The oracle age poster, for the Anchored markets,
+ * runs on Monad only. Jobs that serve every chain once run only where KEEPER_GLOBAL is set.
  */
 export function createJobs(env: Env, client: PublicClient, logger: Logger): Job[] {
   const chainId = env.CHAIN_ID;
@@ -51,18 +50,16 @@ export function createJobs(env: Env, client: PublicClient, logger: Logger): Job[
   const tradeSwap = (contract: Address) => (tradeProviders ? executionSwap(client, contract, tradeProviders) : swap);
   const jobs: Job[] = [];
 
-  if (onMonad) {
-    jobs.push(createOracleRecorder({ client, backfillBlocks: env.ORACLE_BACKFILL_BLOCKS }), createMarketDepth({ client, swap, deployment }));
-  } else {
-    // Base and X Layer price through Chainlink feeds, recorded round by round (BE-97). Needs no key and no deployment.
-    const feedStocks = Object.values(stocksByChain[chainId]) as ChainlinkStock[];
-    const reader = chainFeedReader(client);
-    jobs.push(createChainlinkRecorder({ reader, stocks: feedStocks, backfillSeconds: env.CHAINLINK_BACKFILL_DAYS * 86_400 }));
-    // The DEX mid price and depth against the feed price (BE-96 step 4), for the markets and the soft layer.
-    if (chainId === 196 && !okx) logger.warn("market depth, the protector and the liquidator on X Layer use Uniswap only: set OKX_API_KEY, OKX_SECRET_KEY and OKX_API_PASSPHRASE");
-    const depth = depthSwap(chainId, client, swapKeys);
-    jobs.push(createMarketDepth({ client, swap: depth, deployment, prices: chainlinkPrices(reader, feedStocks), usdc: tokensByChain[chainId].USDC }));
-  }
+  // Every chain prices new positions through Chainlink feeds, recorded round by round (BE-97); Monad since D-121, with
+  // the wrapped xStocks. Needs no key and no deployment. Anchored's recorder is off: its oracle has not written since
+  // 19 November 2026, and its cursor catches up when it is turned on again.
+  const feedStocks: ChainlinkStock[] = onMonad ? Object.values(monadChainlinkStocks) : (Object.values(stocksByChain[chainId]) as ChainlinkStock[]);
+  const reader = chainFeedReader(client);
+  jobs.push(createChainlinkRecorder({ reader, stocks: feedStocks, backfillSeconds: env.CHAINLINK_BACKFILL_DAYS * 86_400 }));
+  // The DEX mid price and depth against the feed price (BE-96 step 4), for the markets and the soft layer.
+  if (chainId === 196 && !okx) logger.warn("market depth, the protector and the liquidator on X Layer use Uniswap only: set OKX_API_KEY, OKX_SECRET_KEY and OKX_API_PASSPHRASE");
+  const depth = onMonad ? swap : depthSwap(chainId, client, swapKeys);
+  jobs.push(createMarketDepth({ client, swap: depth, deployment, prices: chainlinkPrices(reader, feedStocks), usdc: tokensByChain[chainId].USDC }));
 
   if (env.KEEPER_GLOBAL) {
     jobs.push(createTransferWatcher({ intents: createIntents({ jwt: env.INTENTS_JWT }) }));
@@ -99,8 +96,7 @@ export function createJobs(env: Env, client: PublicClient, logger: Logger): Job[
     jobs.push(createTelegramBot({ bot, api: env.LEVRA_API_URL ? levraApi(env.LEVRA_API_URL) : undefined }));
   }
 
-  // Every chain: Anchored's observed schedule on Monad, the Chainlink feeds' weekly freeze elsewhere (scheduleForChain).
-  // On X Layer the Wall Street Clock circuit checks each close (D-113).
+  // Every chain: the Chainlink feeds' weekly freeze (scheduleForChain). On X Layer the Wall Street Clock circuit checks each close (D-113).
   if (deployment && env.CALENDAR_POSTER_KEY) {
     const clock =
       chainId === 196
