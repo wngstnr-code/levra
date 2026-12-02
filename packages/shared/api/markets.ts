@@ -47,7 +47,7 @@ export const market = z.object({
 
   // BE-70. The API always sends these three; they are optional here so code written against the Monad-only shape
   // still compiles until the web app reads them (FE-70).
-  /** Anchored on Monad, Chainlink on Base and X Layer. */
+  /** Chainlink on every chain; Anchored only on the close-only Monad markets (D-121). */
   oracleKind: z.enum(["anchored", "chainlink"]).optional(),
   /** B20 tokens on Base: the token's `uiMultiplier()`; share units shown = raw amount times this. Null elsewhere. */
   uiMultiplierWad: wad.nullable().optional(),
@@ -59,6 +59,12 @@ export const market = z.object({
    * liquidating may fail while it is not. Optional until the web app reads it.
    */
   haltReasons: z.array(z.string()).optional(),
+  /**
+   * BE-104. Kept for closes and history only: a newer market took over its stock (D-121, the Anchored markets on
+   * Monad). Hide it from the list of markets to open, but keep it wherever a user has a position in it. Set from the
+   * deployment file, so it is true before the timelock disables opening onchain. Optional until the web app reads it.
+   */
+  closeOnly: z.boolean().optional(),
 });
 export type Market = z.infer<typeof market>;
 
