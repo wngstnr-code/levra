@@ -499,7 +499,7 @@ type Market = {
   oracleFeedUpdatedAt: number; // time of the source quote
   oraclePublishedAt: number;
   oracleStale: boolean;       // SessionOracle's hard check, or older than maxOracleAge outside CLOSED (opening is refused)
-  dexMidPriceE8: string | null; // DEX mid price (D-36) from the depth keeper; null when no measurement is under 30 minutes old
+  dexMidPriceE8: string | null; // DEX mid price (D-36) from the depth keeper; null when no measurement is under 30 minutes old, and always null on a close-only market (D-121)
   dexDeviationBps: number | null; // DEX price compared to oracle; can be negative
 
   lltvWad: string;
@@ -938,7 +938,9 @@ type PriceHistoryResponse = {
   points: PricePoint[];       // oldest first
 };
 // GET /v1/markets/:symbol/prices?range=1D|1W|1M (BE-24, D-43). `:symbol` as above, any case.
-// Source: every `PriceUpdated` write of the Anchored oracle recorded by the oracle logger (BE-03). The price is the
+// Source: the recorded writes of the oracle of the symbol's newest market (BE-103): Chainlink rounds (BE-97) on every
+// chain since D-121, Anchored `PriceUpdated` writes (BE-03) before it. The stock named by `MarketDetail` is also the one
+// of the newest market (on Monad the wrapped xStock, not the Anchored token). The price is the
 // oracle's own price (`price`), not the bid or ask: the same value as `Market.oraclePriceE8` and the `price` stream event.
 // Points sit at multiples of the spacing in UTC: 1D every 5 minutes (288), 1W every hour (168), 1M every 4 hours (180).
 // Each point is the last write at or before its time, so the price is carried forward while the oracle does not
