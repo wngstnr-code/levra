@@ -5,6 +5,7 @@ import {Test, console} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Id, IMorpho, Position} from "morpho-blue/src/interfaces/IMorpho.sol";
 import {IMarginRouter} from "../src/interfaces/IMarginRouter.sol";
+import {IRiskManager} from "../src/interfaces/IRiskManager.sol";
 import {Session, Swap} from "../src/interfaces/Types.sol";
 import {MarginRouter} from "../src/MarginRouter.sol";
 import {RiskManager} from "../src/RiskManager.sol";
@@ -12,6 +13,8 @@ import {BaseTest, TestSwapper} from "./Base.t.sol";
 
 interface OracleMocker {
     function mockOracle(Session session, uint256 feedAge, uint256 publishAge, int128 price) external;
+    /// Only the owner may resume opening.
+    function resumeOpening() external;
 }
 
 /// Random users, a keeper and a moving price act on the router. Reverts are expected and ignored.
@@ -34,6 +37,13 @@ contract Handler is Test {
     uint256 public reductions;
     /// Set when an open succeeded above the soft limit of that moment. Must stay false.
     bool public openedAboveSoftLimit;
+    /// Set when an open succeeded while opening was paused. Must stay false.
+    bool public openedWhilePaused;
+    /// Set when a close, an added collateral or a repayment reverted because opening was paused. Must stay false.
+    bool public pauseBlockedAnExit;
+    /// Set when a keeper reduction broke one of its conditions (07, router properties 3 and 4). Must stay false.
+    /// Handler asserts would only discard the call, since the campaign ignores reverts.
+    string public badReduction;
 
     constructor(
         IMorpho morpho,
@@ -99,10 +109,12 @@ contract Handler is Test {
             deadline: vm.getBlockTimestamp() + 60
         });
         uint256 soft = risk.currentSoftLtv(longId);
+        bool paused = risk.openingPaused();
         vm.prank(actor);
         try router.openLong(p) returns (uint256, uint256 ltv) {
             ++opens;
             if (ltv > soft) openedAboveSoftLimit = true;
+            if (paused) openedWhilePaused = true;
         } catch {}
     }
 
@@ -121,10 +133,12 @@ contract Handler is Test {
             deadline: vm.getBlockTimestamp() + 60
         });
         uint256 soft = risk.currentSoftLtv(shortId);
+        bool paused = risk.openingPaused();
         vm.prank(actor);
         try router.openShort(p) returns (uint256, uint256 ltv) {
             ++opens;
             if (ltv > soft) openedAboveSoftLimit = true;
+            if (paused) openedWhilePaused = true;
         } catch {}
     }
 
@@ -148,7 +162,9 @@ contract Handler is Test {
         vm.prank(actor);
         try router.closeLong(p) {
             ++closes;
-        } catch {}
+        } catch (bytes memory err) {
+            _noteExitError(err);
+        }
     }
 
     function closeShort(uint256 actorSeed, uint256 fillBps) external {
@@ -172,7 +188,9 @@ contract Handler is Test {
         vm.prank(actor);
         try router.closeShort(p) {
             ++closes;
-        } catch {}
+        } catch (bytes memory err) {
+            _noteExitError(err);
+        }
     }
 
     function moveCollateral(uint256 actorSeed, uint256 amount, bool add) external {
@@ -180,7 +198,10 @@ contract Handler is Test {
         Position memory position = MORPHO.position(longId, actor);
         vm.startPrank(actor);
         if (add) {
-            try router.addCollateral(longId, bound(amount, 1, 1e17)) {} catch {}
+            try router.addCollateral(longId, bound(amount, 1, 1e17)) {}
+            catch (bytes memory err) {
+                _noteExitError(err);
+            }
         } else if (position.collateral > 0) {
             try router.removeCollateral(longId, bound(amount, 1, position.collateral)) {} catch {}
         }
@@ -189,7 +210,10 @@ contract Handler is Test {
 
     function repay(uint256 actorSeed, uint256 amount) external {
         vm.prank(_actor(actorSeed));
-        try router.repayDebt(longId, bound(amount, 1e6, 300e6)) {} catch {}
+        try router.repayDebt(longId, bound(amount, 1e6, 300e6)) {}
+        catch (bytes memory err) {
+            _noteExitError(err);
+        }
     }
 
     function toggleProtection(uint256 actorSeed, bool enabled) external {
@@ -217,12 +241,12 @@ contract Handler is Test {
         uint256 ltvBefore = risk.positionLtv(longId, target);
         bool consent = router.protectionEnabled(target, longId);
         uint256 soft = risk.currentSoftLtv(longId);
+        uint256 valueBefore = _netValue(target);
         vm.prank(keeper);
         try router.deleverage(target, p) {
             ++reductions;
-            assertTrue(consent, "reduced without consent");
-            assertGt(ltvBefore, soft, "reduced a position within the soft limit");
-            assertLt(risk.positionLtv(longId, target), ltvBefore, "reduction did not lower the LTV");
+            if (!consent) badReduction = "reduced without consent";
+            _checkReduction(target, ltvBefore, soft, valueBefore, sell);
         } catch {}
     }
 
@@ -261,12 +285,46 @@ contract Handler is Test {
         });
         uint256 ltvBefore = risk.positionLtv(longId, target);
         uint256 soft = risk.currentSoftLtv(longId);
+        uint256 valueBefore = _netValue(target);
         vm.prank(keeper);
         try router.deleverage(target, p) {
             ++reductions;
-            assertGt(ltvBefore, soft, "reduced a position within the soft limit");
-            assertLt(risk.positionLtv(longId, target), ltvBefore, "reduction did not lower the LTV");
+            _checkReduction(target, ltvBefore, soft, valueBefore, sell);
         } catch {}
+    }
+
+    /// The guardian pauses opening; the owner resumes it.
+    function setPaused(bool paused) external {
+        if (paused) risk.setOpeningPaused(true);
+        else mocker.resumeOpening();
+    }
+
+    function _noteExitError(bytes memory err) internal {
+        if (err.length >= 4 && bytes4(err) == IRiskManager.OpeningIsPaused.selector) pauseBlockedAnExit = true;
+    }
+
+    /// Collateral at the oracle price less the debt, in USDC base units.
+    function _netValue(address who) internal view returns (uint256) {
+        Position memory position = MORPHO.position(longId, who);
+        uint256 debt = position.borrowShares == 0
+            ? 0
+            : uint256(position.borrowShares) * MORPHO.market(longId).totalBorrowAssets
+                / MORPHO.market(longId).totalBorrowShares + 1;
+        uint256 value = _usdcFor(position.collateral, 10_000);
+        return value > debt ? value - debt : 0;
+    }
+
+    /// 07, router properties 3 and 4: only above the soft limit, the LTV goes down, and the net value falls by
+    /// at most the keeper fee cap plus the deviation cap on the value sold.
+    function _checkReduction(address target, uint256 ltvBefore, uint256 soft, uint256 valueBefore, uint256 sold)
+        internal
+    {
+        if (ltvBefore <= soft) badReduction = "reduced a position within the soft limit";
+        if (risk.positionLtv(longId, target) >= ltvBefore) badReduction = "reduction did not lower the LTV";
+        uint256 capBps = router.MAX_KEEPER_FEE_BPS() + risk.config(longId).maxDeviationBps;
+        uint256 allowed = _usdcFor(sold, 10_000) * capBps / 10_000 + 1e6;
+        uint256 valueAfter = _netValue(target);
+        if (valueAfter + allowed < valueBefore) badReduction = "reduction lost more than the fee and deviation caps";
     }
 
     function movePrice(uint256 seed) external {
@@ -313,11 +371,16 @@ contract InvariantsTest is BaseTest {
             MORPHO, router, risk, swapper, USDC, AQQQ, longId, shortId, keeper, actors, OracleMocker(address(this))
         );
         risk.setCalendarPoster(address(handler));
+        risk.setGuardian(address(handler));
         targetContract(address(handler));
     }
 
     function mockOracle(Session session, uint256 feedAge, uint256 publishAge, int128 price) external {
         _mockOracle(session, feedAge, publishAge, price);
+    }
+
+    function resumeOpening() external {
+        risk.setOpeningPaused(false);
     }
 
     function _prepare(address who) internal {
@@ -359,6 +422,18 @@ contract InvariantsTest is BaseTest {
     function invariant_softLimitStaysBelowTheHardLimit() public view {
         assertLt(risk.currentSoftLtv(longId), LLTV);
         assertLt(risk.currentSoftLtv(shortId), LLTV);
+    }
+
+    function invariant_pauseNeverBlocksAnExit() public view {
+        assertFalse(handler.pauseBlockedAnExit());
+    }
+
+    function invariant_nothingOpensWhilePaused() public view {
+        assertFalse(handler.openedWhilePaused());
+    }
+
+    function invariant_keeperReductionsKeepTheirConditions() public view {
+        assertEq(handler.badReduction(), "");
     }
 
     function invariant_feesStayWithinTheirCaps() public view {
