@@ -167,10 +167,11 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
   - Done when: each property has a passing test with a large number of runs.
   - Note: `test/Invariants.t.sol` runs random users, a keeper and a moving price against the router on a fork and checks five properties after every call: the router holds no tokens, nobody can touch a bystander who gave every permission, no open ends above the soft limit, the soft limit stays below the hard limit, and fees stay within their caps. A campaign is 6 runs of 40 calls and takes about five minutes because it reads the chain. Still to do: more runs, a case where the keeper reduction actually succeeds inside the campaign, and invariants for the oracle on its own. Added: oracle fuzz tests without a fork, `repayDebt` and a protected reduction as campaign actions. The campaign's keeper action was repaying too little to lower the LTV, so it never succeeded and the router rightly refused it. It is fixed, a direct test (`test_handlerActionsCanSucceed`) proves the actions can succeed, and the last run logged 3 keeper reductions.
 
-- [~] **SC-51 · Static analysis and gas report**
+- [x] **SC-51 · Static analysis and gas report**
   - Do: Slither in GitHub Actions; a gas report per function.
   - Done when: there are no severe findings left unexplained; Dharu uses the gas numbers for the gas limits.
   - Note: `make slither` is clean with the reviewed settings in `slither.config.json`, and the reasons are in `contracts/README.md`. It led to two fixes: rounding in the `Lens` liquidation price and a reentrancy guard on `Liquidator.liquidate`. `make gas` gives the gas report and the numbers are in `contracts/README.md`. Still to do: run Slither in CI. Slither now runs in CI.
+  - Note: closed on 2 December 2026. Slither runs in CI as the required `Static analysis` check on every PR to `main` (X-01) and passes; the reviewed exclusions are explained in `contracts/README.md`. Gas: the API sizes every transaction from a simulation plus a 15% margin (`apps/api/src/quotes/simulate.ts`), as the gas section of `contracts/README.md` advises for Monad, which charges for the limit; the gas table there is the reference for it.
 
 - [x] **SC-52 · Internal review**
   - Do: read all contracts line by line, using the threat list in 07 as a checklist. Ask Dharu to read as well, as a second pair of eyes.
@@ -195,6 +196,7 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
   - Do: scope, reward levels, how to report.
   - Done when: the page is published and linked from the app.
   - Note: drafted in `docs/drafts/bug-bounty.md`: scope, severity levels with examples, report contents, rules and response times. Not published. Still to do: reward amounts and the private reporting channel (Q-29), review of the legal sentence by counsel (X-10), and the link from the app.
+  - Note (2 December 2026): the draft `docs/drafts/bug-bounty.md` now covers all three chains, the current routers, the Chainlink oracles and the outside parties (issuers, feeds, aggregators). Left: reward amounts and the private channel (Q-29, team), counsel's look at the legal sentence (X-10), publishing it under `docs/public/`, and the link from the app (Nabil).
 
 ---
 
