@@ -383,6 +383,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night): SC-83 closed: Sourcify's exact match counts for the X Layer router where OKLink refuses it (my decision, no message to OKX).
 - 2 December 2026 (night): X-01 closed: two rulesets on `main` (CI required on PRs with bypass for the three of us; no force push or deletion for anyone), described in 06. SC-83: OKLink still refuses the X Layer router (`Unable to verify`, then `PARAM_ILLEGAL`) although Sourcify has an exact match; asking OKX or accepting Sourcify is the team's call.
 - 2 December 2026 (night, last): the 8 new `ChainlinkSessionOracle` on Monad verified on Sourcify (exact match, `forge verify-contract --verifier sourcify`), and `docs/public/contracts.md` lists the new markets, the wrapped xStock tokens and the changed issuer and price risks.
 - 2 December 2026 (night, later): X-12 closed without contacting Anchored (D-121, my decision); Q-05 marked not needed. #219 (SC-86): `test/StaleCloseChainlink.t.sol`, full long and short closes pass with a stale Chainlink feed on a Monad fork with the real wQQQx, a partial close reverts; full Monad suite 151 passed. SC-53's audit scope lists SC-86 and SC-90.
