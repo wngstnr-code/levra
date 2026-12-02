@@ -195,10 +195,11 @@ Four rules for the frontend:
   - Do: serve `apps/web` on the `app.` subdomain of the production domain (D-37); a preview image for links; `/` keeps opening Markets.
   - Done when: the production app runs on `app.<domain>` against the production contracts and backend.
 
-- [ ] **FE-62 · Landing site**
+- [~] **FE-62 · Landing site**
   - Needs: X-02, FE-60.
-  - Do: a separate Next.js project in `apps/landing` on the root domain (D-37): what Levra is in a few sentences, how it works, risks, links to the app, terms, privacy, status and audit; its own design, made after the app works; a second Vercel project.
-  - Done when: the landing site runs on the root domain, links to `app.<domain>`, and passes the same checks as `apps/web` in CI.
+  - Status: the hero is in `main` (#225): `/landing` in `apps/web`, served on `levra.finance` by `proxy.ts` (D-122). The other sections are still on the old `fe/FE-62-landing-hero` branch. Left: the other sections, terms, privacy, status and audit links, and the domain on Vercel.
+  - Do: the landing in `apps/web` at `/landing` on the root domain (D-122, was `apps/landing` in D-37): what Levra is in a few sentences, how it works, risks, links to the app, terms, privacy, status and audit; its own design, made after the app works; a second Vercel project.
+  - Done when: the landing site runs on the root domain, links to `app.<domain>`, and passes the CI checks of `apps/web`.
 
 - [ ] **FE-61 · Final check**
   - Do: go through every screen and every state one by one in production.

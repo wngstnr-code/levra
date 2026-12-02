@@ -80,7 +80,7 @@ One API serves every chain (D-60). Each chain gets its own indexer and keeper pr
 | Settings | Automatic protection, alerts |
 | Help | Risk explanation, FAQ, terms of use |
 
-The landing page is not part of `apps/web`. It is a separate site in `apps/landing` on the root domain, while the app runs on the `app.` subdomain (D-37). In the app, `/` opens Markets.
+The landing page lives in `apps/web` at `/landing`. On `levra.finance` and `www.levra.finance`, `apps/web/proxy.ts` serves it at `/`; on `app.levra.finance` and every other host, `/` opens Markets (D-37, D-122).
 
 ## Where user funds are
 
