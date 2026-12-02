@@ -78,10 +78,11 @@ Without these the product can be built but cannot be opened to the public.
   - Done when: the texts are reviewed by counsel and ready for FE-50 and FE-53.
   - Note: a first draft of the risk disclosure is in `docs/drafts/risk-disclosure.md`. Not reviewed by counsel. Terms of use and privacy policy are not started.
 
-- [~] **X-12 · Talk to Anchored** (driver: Wangsit, start in M0)
+- [x] **X-12 · Talk to Anchored** (driver: Wangsit, start in M0)
   - Do: ask in writing: may their tokens be used as collateral and lent in Morpho markets; can the Morpho or router address be denylisted; what happens to dividends for tokens held by Morpho; how short borrowers are treated on dividend dates; how to become a partner so large liquidations can be redeemed instead of sold on a thin exchange.
   - Done when: Q-04 and Q-05 are answered in 09, or Anchored has declined to answer and that is recorded.
   - Note: the message is drafted in `docs/outreach/anchored-questions.md` and now mentions the staging deployment. Not sent yet: it needs the sender's name and contact, and the recipient.
+  - Note: closed on 2 December 2026 without contact, by Wangsit's decision: Levra no longer uses Anchored for new positions (D-121), so Q-04 and Q-05 are not needed for Anchored. The old Anchored markets stay for closes only. The same questions for xStocks go to X-36.
 
 - [ ] **X-13 · Auditor** (driver: Wangsit, start in M3)
   - Do: collect quotes and dates from at least two audit firms; decide where the money comes from.
