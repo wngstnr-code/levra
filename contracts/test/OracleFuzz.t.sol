@@ -137,4 +137,16 @@ contract OracleFuzzTest is Test {
         );
         assertGt(long.price(), 0);
     }
+
+    /// 07, SessionOracle property 2: a price that is returned is never zero, for any payload.
+    function testFuzz_priceIsNeverZero(int128 price, int128 bid, int128 ask, uint8 session, uint32 feedAge) public {
+        session = uint8(bound(session, 0, 5));
+        _set(price, bid, ask, session, bound(feedAge, 0, 2 hours), 0);
+        try long.price() returns (uint256 p) {
+            assertGt(p, 0);
+        } catch {}
+        try short.price() returns (uint256 p) {
+            assertGt(p, 0);
+        } catch {}
+    }
 }

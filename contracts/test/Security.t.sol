@@ -156,4 +156,16 @@ contract SecurityTest is BaseTest {
         vm.expectRevert();
         router.multicall(calls);
     }
+
+    /// 07, router property 9, for any caller and payload: the flash callback runs only for Morpho, and only
+    /// inside a flash loan the router started itself.
+    function testFuzz_flashCallbackOnlyFromMorphoInsideOwnFlash(address caller, uint256 assets, bytes calldata data)
+        public
+    {
+        vm.prank(caller);
+        if (caller == address(MORPHO)) vm.expectRevert(IMarginRouter.Unauthorized.selector);
+        else vm.expectRevert(IMarginRouter.NotMorpho.selector);
+        router.onMorphoFlashLoan(assets, data);
+        _assertRouterEmpty();
+    }
 }
