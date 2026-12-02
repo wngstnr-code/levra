@@ -44,7 +44,7 @@ Refresh with the command above.
 
 | Area | Owner | Total | Done | In progress |
 |---|---|---|---|---|
-| Smart contracts | Wangsit | 50 | 34 | 9 |
+| Smart contracts | Wangsit | 50 | 38 | 5 |
 | Backend | Dharu | 69 | 48 | 21 |
 | Frontend | Nabil | 59 | 17 | 35 |
 | Shared tasks | All three | 16 | 1 | 6 |
@@ -385,6 +385,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night): SC-50 closed (#221: every property in 07 has a fuzz or invariant test; the old handler asserts that could not fail are ghost flags now). SC-51 closed (Slither required in CI, gas limits from simulation). Issues #222 (Nabil: Help link for SC-61) and #223 (Dharu and Nabil: SC-14 and X-03). Next: the SC-90 execute on 4 December after 15:50 WIB, then seed.
 - 2 December 2026 (night): SC-83 closed: Sourcify's exact match counts for the X Layer router where OKLink refuses it (my decision, no message to OKX).
 - 2 December 2026 (night): X-01 closed: two rulesets on `main` (CI required on PRs with bypass for the three of us; no force push or deletion for anyone), described in 06. SC-83: OKLink still refuses the X Layer router (`Unable to verify`, then `PARAM_ILLEGAL`) although Sourcify has an exact match; asking OKX or accepting Sourcify is the team's call.
 - 2 December 2026 (night, last): the 8 new `ChainlinkSessionOracle` on Monad verified on Sourcify (exact match, `forge verify-contract --verifier sourcify`), and `docs/public/contracts.md` lists the new markets, the wrapped xStock tokens and the changed issuer and price risks.
