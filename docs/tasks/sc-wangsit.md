@@ -306,12 +306,13 @@ Plan and reasons: [12-xlayer-tapeout.md](../12-xlayer-tapeout.md). Deadline for 
   - Done when: fork tests pass on X Layer and 04 has an X Layer table marked "initial proposal".
   - Note: groundwork on 20 November 2026. OKX DEX API v6 works for chain 196 (key, secret, passphrase; no project ID) and quotes route through Uniswap v3 and v4. OKX pulls tokens through a separate approve contract, so `SwapTargets` now keeps a fixed spender per target (D-88, tests in `SwapTargets.t.sol`; the Base live test still passes). Done the same day: OKX DEX swap costs per size for the four stocks (05), the X Layer limits in 04, `contracts/config/xlayer.json` (8 markets, OKX DEX with its approve contract and Uniswap SwapRouter02 as targets, no registry), and `DeployXLayerForkTest`: the deployment runs on an X Layer fork and our wNVDAx oracle answers exactly what Morpho's own oracle answers. Still open for SC-83: a full long and short on an X Layer fork with a real OKX swap through our router.
 
-- [~] **SC-83 · Deploy on X Layer**
+- [x] **SC-83 · Deploy on X Layer**
   - Needs: SC-82.
   - Do: deploy router, risk manager, oracle adapter, lens and liquidator; add the OKX DEX router to the allowlist; create the short markets and Earn vaults; write `deployments.xlayer.ts`; hand ownership to the multisig on X Layer.
-  - Done when: contracts verified on the X Layer explorer, addresses in 05 and `docs/public/contracts.md`.
+  - Done when: contracts verified on the X Layer explorer (or with an exact match on Sourcify where the OKX explorer refuses, agreed on 2 December 2026), addresses in 05 and `docs/public/contracts.md`.
   - Note: rehearsed on 20 November 2026 with `make xlayer-fork-e2e`: the deployment script with `config/xlayer.json` runs on an X Layer fork, an NVDA long opens and closes through OKX DEX, and a QQQ short opens through Uniswap and closes through OKX DEX, with the router empty at the end (05). The real deployment waits for OKB for gas, the multisig on X Layer, and Dharu's check of the SC-82 limits. The OKX DEX router and its approve contract are fixed in the config (D-85, D-88). Deployed on mainnet on 22 November 2026 (05, PROGRESS), Sourcify 12 of 12, PR #115 for `xlayer.json` and `deployments.xlayer.ts`. No vault on X Layer (D-84). Left: the OKX explorer check, merge #115, and the handover (SC-55).
   - Note (2 December 2026): the OKLink API (`verify-contract-info`) shows the risk manager verified and the router not. `forge verify-contract --verifier oklink` for the router was accepted and then answered `Fail - Unable to verify`; retries with explicit constructor arguments answered `PARAM_ILLEGAL`. The source has not changed since the deployment, the local and onchain runtime bytecode are the same length (21,560 bytes), and Sourcify has an exact match on chain 196. Left: OKX support, or the team accepts Sourcify for the router.
+  - Note: closed on 2 December 2026. 12 of 13 contracts are verified on the OKX explorer; the router is an exact match on Sourcify (chain 196), which the team accepts for it. OKX support is not contacted.
 
 - [ ] **SC-84 · Seed and first real trades on X Layer**
   - Needs: SC-83, X-35.
