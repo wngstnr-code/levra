@@ -84,7 +84,7 @@ The full list, with options for each, is in 09 under "Decisions waiting for the 
 
 | Question | Owner | Why it is urgent |
 |---|---|---|
-| Q-25 Domain | Nabil | `levra.com`, `.io`, `.xyz` and `.app` are in use |
+| None now | | Q-25 (domain) is answered: `levra.finance` (D-96) |
 
 ## Integration checkpoint results
 
@@ -387,6 +387,7 @@ Newest first.
 
 Newest first.
 
+- 2 December 2026 (night, last): `levra.finance` (landing) and `www.levra.finance` (308 to it) are live: both added to the Vercel project of the app, with DNS only CNAMEs in Cloudflare; checked over HTTPS, `app` and `api` unchanged (05). The landing is one screen until Nabil adds the other sections (FE-62). `levrafinance.vercel.app` left the Vercel domains and answers 404; add it back as a 308 to `app.levra.finance` only if that link was shared. Lookups on this network return stale DNS answers, so check records over DNS over HTTPS.
 - 2 December 2026 (night): SC-50 closed (#221: every property in 07 has a fuzz or invariant test; the old handler asserts that could not fail are ghost flags now). SC-51 closed (Slither required in CI, gas limits from simulation). Issues #222 (Nabil: Help link for SC-61) and #223 (Dharu and Nabil: SC-14 and X-03). Next: the SC-90 execute on 4 December after 15:50 WIB, then seed.
 - 2 December 2026 (night): SC-83 closed: Sourcify's exact match counts for the X Layer router where OKLink refuses it (my decision, no message to OKX).
 - 2 December 2026 (night): X-01 closed: two rulesets on `main` (CI required on PRs with bypass for the three of us; no force push or deletion for anyone), described in 06. SC-83: OKLink still refuses the X Layer router (`Unable to verify`, then `PARAM_ILLEGAL`) although Sourcify has an exact match; asking OKX or accepting Sourcify is the team's call.
