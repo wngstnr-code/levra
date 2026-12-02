@@ -826,6 +826,7 @@ export const en = {
     revokeBody: "Open Morpho on the block explorer, connect your wallet under Write contract, and call setAuthorization with the router address and false. Your positions stay where they are and can be managed on Morpho directly.",
     contracts: "Contract addresses",
     contractsBody: "Every address comes from packages/shared, the same list the app uses. Check them on the explorer.",
+    contractsDoc: "Contract addresses and roles on every chain",
     names: { router: "MarginRouter", riskManager: "RiskManager", lens: "Lens", liquidator: "Liquidator", vault: "USDC vault", morpho: "Morpho", oracle: "Anchored oracle", feed: (s: string) => `Price feed, ${s}`, usdc: "USDC" },
     sessionOracle: (s: string, side: string) => `SessionOracle, ${s} ${side}`,
     info: (t: string) => `What is ${t}?`,
