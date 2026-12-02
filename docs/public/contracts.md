@@ -2,7 +2,7 @@
 
 Public reference for the Levra smart contracts on Monad mainnet (chain ID 143): where they are, who can change what, and how to leave without our app.
 
-Status on 13 October 2026: staging. The contracts are live with small position caps and team money. They have not been audited. The limits are initial proposals, not tested values.
+Status on 2 December 2026: staging. The contracts are live with small position caps and team money. They have not been audited. The limits are initial proposals, not tested values.
 
 ## Addresses
 
@@ -15,7 +15,23 @@ Status on 13 October 2026: staging. The contracts are live with small position c
 | Timelock | [`0xf1F6C17660Fa513A42565746a73C654886bd14Dd`](https://monadscan.com/address/0xf1F6C17660Fa513A42565746a73C654886bd14Dd) | Becomes the owner after a 2 day delay, controlled by the team multisig |
 | `Liquidator` | [`0x56d40aCD99F1537f2ecfCD6ba7B1E879F9aaFd39`](https://monadscan.com/address/0x56d40aCD99F1537f2ecfCD6ba7B1E879F9aaFd39) | Liquidates unhealthy positions on Morpho |
 
-Markets, all on Morpho (`0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee`):
+Markets for new positions since D-121 (2 December 2026), priced by Chainlink's xStocks feeds through `ChainlinkSessionOracle`, all on Morpho (`0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee`). They open for new positions once the team Safe executes the timelock batch, from 4 December 2026 08:50 UTC:
+
+| Market | Collateral | Borrowed | Hard limit | Morpho market ID | Oracle (`ChainlinkSessionOracle`) |
+|---|---|---|---|---|---|
+| QQQ long | wQQQx | USDC | 77% | `0xfd08be34271e6c478d490dbdf3c3a63e9f7fd251628ae37981ac7afbab6ddb44` | `0x4d40BE41338C019cD273194e9F84337be056EFab` |
+| NVDA long | wNVDAx | USDC | 62.5% | `0xa5ed58c4e5b046883c75f6b1801ecb0eea357822dc96c431f8db89b9bfd1aa4b` | `0x713131E28418743EA1d0927B6559D003830C05f0` |
+| SPY long | wSPYx | USDC | 77% | `0x715cdd7a634ba0511631dd4c9113856b45b598f1db26cb32010effff13d01d62` | `0x7E4999019fdB4adee3E55B530372aCb788599a4f` |
+| TSLA long | wTSLAx | USDC | 62.5% | `0x932d94f6e4ac8321c0c7b0fff9c66b97417100db1f6178d7a4789744147bc52d` | `0x5650086ADa3687f93a5e82519d0467A9b1665557` |
+| QQQ short | USDC | wQQQx | 77% | `0x5ea555a7828ae7be3ad90cff0b7920e3be49a26daeeaca12a33c201695d827bc` | `0x8C69b0cCb1B040683ecD23aF3Da5Ace258F4326A` |
+| NVDA short | USDC | wNVDAx | 62.5% | `0x4160560bb0017ec758c31fc2161c47665fcfc6e9cb05daa47ca09f373dd78238` | `0xAFB3c051C11E94B65805b93154b9615709825ee5` |
+| SPY short | USDC | wSPYx | 77% | `0x944be485b14ec493ec93ebd934567639feeb1799c263f452f1a2278a85a8566f` | `0x85cc347C7Bb5449F012597eaa4C36cd415c54503` |
+| TSLA short | USDC | wTSLAx | 62.5% | `0x99618eb8eaa4ddee177e602d2df0a7e328c88dfe7999bccac5eb09c9fd798257` | `0x459951dD242479eDd6aeD759Ce7fC975FF6fB118` |
+
+The stock tokens are the wrapped xStocks on Monad: wQQQx `0x4C1AE29c159838fC1b224636E28E086EB69101f7`, wNVDAx `0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5`, wSPYx `0xE7E553Cd128F0011777323A0b44a7b96EA1CB540`, wTSLAx `0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171`.
+
+The first markets, priced by the Anchored oracle. The same batch disables opening on them; closing, reducing and adding collateral keep working:
+
 
 | Market | Collateral | Borrowed | Hard limit | Morpho market ID | Oracle (`SessionOracle`) |
 |---|---|---|---|---|---|
@@ -215,8 +231,8 @@ For the previous router, use `0xa3F19ac30Be34028D9a0CaAcaF00c0b7295Fc2E6` in bot
 
 ## Risks outside our contracts
 
-- **The stock tokens.** Anchored issues them. Its contracts are upgradeable and have a denylist. If Anchored blocks Morpho or changes a token, collateral could be locked. Our code cannot prevent this.
-- **The price.** The hard limit uses the Anchored oracle only. If that oracle stops or reports a wrong price, liquidations can be late or wrong.
+- **The stock tokens.** On Monad, xStocks issues the wrapped tokens of the current markets and Anchored the tokens of the first ones. Both are upgradeable; xStocks can pause its tokens and keeps a sanctions list, Anchored keeps a denylist. If an issuer blocks Morpho or changes a token, collateral could be locked. Our code cannot prevent this.
+- **The price.** The hard limit uses one oracle per market: Chainlink's xStocks feeds for the current Monad markets, the Anchored oracle for the first ones. If that oracle stops or reports a wrong price, liquidations can be late or wrong. The Anchored oracle on Monad has not published since 19 November 2026.
 - **Market hours.** Stocks do not trade all week, but the tokens do. A price can jump when the market reopens, and a position can pass the hard limit without a chance to react.
 - **Liquidity.** The exchange pools for these tokens are small. Large positions move the price, and a position may close at a worse price than the oracle shows.
 - **Morpho and KyberSwap.** Levra relies on both working as designed.
