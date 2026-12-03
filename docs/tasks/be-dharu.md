@@ -701,7 +701,8 @@ Move Monad from Anchored to Chainlink's xStocks feeds. SC-90, BE-103 and FE-102 
   - Do: `Market.closeOnly` in `/v1/markets` and `/v1/markets/:symbol`, so the app hides the replaced Anchored markets on Monad from the markets to open (FE-102) without guessing from `enabled`, which is also false for a paused market.
   - Done when: the field is in the zod schema and 03, and a test shows the Anchored QQQ market close-only next to the Chainlink markets.
 
-- [ ] **BE-105 · Alert when an issuer's control addresses change**
-  - Needs: nothing. Facts in 05, "Control change on 2 December 2026".
+- [~] **BE-105 · Alert when an issuer's control addresses change**
+  - Needs: the ABIs from SC-91 (#236, merged 3 December 2026). Facts in 05, "Control change on 2 December 2026".
+  - Progress (3 December 2026): `apps/keeper/src/monitor/controls.ts` reads 35 values on Monad (8 tokens with owner, pauser, proxy admin and implementation, the sanctions list owner, the owners of the 2 proxy admins) and as many on X Layer. Each is a `control:` value finding: the first run stores it, a change alerts once. A failed read keeps the stored value. The sanctions list is not an ERC-1967 proxy (owner in slot 0), so only its owner is watched. `test/controls.fork.test.ts` passes on a Monad fork: four changed controls give four changes, an unchanged read gives none. Left: deploy and check both chains on the VPS.
   - Do: the team monitor reads, for every wrapped xStock and the xStock under it on Monad and X Layer, `owner()`, `pauser()`, the proxy admin, the proxy admin's `owner()` and the implementation, and alerts the team when one differs from the last value it stored. The first run stores the values and raises nothing. Include the owner of the sanctions list.
   - Done when: a fork test changes the pauser, the owner, the proxy admin owner and the implementation and gets one alert for each, an unchanged read raises none, and it runs on the VPS for both chains.
