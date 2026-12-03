@@ -26,6 +26,7 @@ const artifacts = [
   { contract: "IB20PolicyRegistry", name: "b20PolicyRegistryAbi", file: "b20PolicyRegistry" },
   { contract: "IXStock", name: "xStockAbi", file: "xStock" },
   { contract: "ISanctionsList", name: "sanctionsListAbi", file: "sanctionsList" },
+  { contract: "IProxyAdmin", name: "proxyAdminAbi", file: "proxyAdmin" },
   { contract: "ITapeoutCircuits", name: "tapeoutCircuitsAbi", file: "tapeoutCircuits" },
 ];
 

@@ -53,7 +53,7 @@ One deployment script serves every chain. `script/Deploy.s.sol` reads `config/<c
 | `make deploy-base-dry` | Simulate the Base deployment against the live chain (`config/base.json`). Sends nothing and writes no file |
 | `make deploy-base` | REAL transactions: deploy to Base mainnet with `DEPLOYER_PRIVATE_KEY` and write `deployments/base.json` |
 
-Tests and scripts need `--network monad`, which the Makefile passes. The public RPC limits requests, so a test run can fail with a timeout. Run it again or set `MONAD_RPC_URL`.
+Tests and scripts need `--network monad`, which the Makefile passes. Forge 1.7.1 does not accept that flag and 1.8.3 does: update with `foundryup`. The public RPC limits requests, so a test run can fail with a timeout. Run it again or set `MONAD_RPC_URL`.
 
 Run `make abis` after any change to an interface and commit the result in the same PR. The Morpho ABI is built from `IMorpho` plus the events in Morpho's `EventsLib`, which `src/interfaces/MorphoEvents.sol` pulls into the build.
 
