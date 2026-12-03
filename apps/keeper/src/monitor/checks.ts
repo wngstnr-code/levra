@@ -89,6 +89,8 @@ export type Snapshot = {
   lossBudgets: { token: string; label: string; budget: bigint }[];
   /** Issuer pauses and blocklists that can block a market (BE-75). `blocked` is null when the control could not be read. */
   gates: { key: string; blocked: boolean | null; message: string }[];
+  /** Who controls the xStocks (BE-105): owner, pauser, proxy admin and its owner, implementation. Absent before BE-105. */
+  controls?: { key: string; label: string; value: string }[];
   /** The newest backup and restore check run of each kind (BE-53). Absent in a monitor that does not watch backups. */
   backups?: { kind: BackupKind; finishedAt: number; ok: boolean; error: string | null }[];
   /** Use of the disk the containers write to. Absent in a monitor that does not watch it, null when it could not be read. */
@@ -98,6 +100,16 @@ export type Snapshot = {
 const pct = (wad: bigint) => `${(Number((wad * 10_000n) / WAD) / 100).toFixed(2)}%`;
 const gas = (wei: bigint, chainId: ChainId) => `${formatEther(wei)} ${chains[chainId].nativeSymbol}`;
 const minutes = (s: number) => `${Math.round(s / 60)} min`;
+
+/** One value finding per issuer control (BE-105): the monitor alerts on any change after the first value it stores. */
+export function evaluateControls(controls: NonNullable<Snapshot["controls"]>): Finding[] {
+  return controls.map((c) => ({
+    kind: "value",
+    key: c.key,
+    value: c.value,
+    describe: (a, b) => `${c.label} changed from ${a} to ${b}. The issuer can pause, sanction or upgrade the stock through it (T-23); find out who made the change.`,
+  }));
+}
 
 export function evaluate(s: Snapshot, self: KeeperName = "monitor"): Finding[] {
   const out: Finding[] = [];
@@ -205,6 +217,8 @@ export function evaluate(s: Snapshot, self: KeeperName = "monitor"): Finding[] {
         `Liquidator loss budget for ${b.label} changed from ${a} to ${n} base units. ${BigInt(n) > BigInt(a === "unset" ? "0" : a) ? "The owner added to it (LossBudgetSet)." : "A liquidation lost money (LossBudgetSpent) or the owner cleared it."}`,
     });
   }
+
+  out.push(...evaluateControls(s.controls ?? []));
 
   for (const g of s.gates) {
     out.push({ kind: "condition", key: g.key, active: g.blocked === true, forSeconds: 0, message: `${g.message}. ${GATE_EFFECT}` });

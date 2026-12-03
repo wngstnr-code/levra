@@ -10,6 +10,7 @@ import { statfs } from "node:fs/promises";
 import { getAddress, type Address, type PublicClient } from "viem";
 import { scheduleForChain, type ScheduleSource } from "../calendar/poster";
 import { maxAgeRule } from "../oracle/max-age";
+import { readControls } from "./controls";
 import { readGates } from "./gates";
 import { yahooBars, type BarSource } from "../gaps/source";
 import { gapStatsFromBars, gapTable, type GapStats } from "@levra/shared/gaps";
@@ -297,6 +298,8 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
       gaps: await gapRows(symbols),
       lossBudgets: await lossBudgets(),
       gates: await readGates(client, chainId, deployment),
+      // A failed read keeps the stored values, so it neither alerts nor blocks the other checks.
+      controls: await readControls(client, chainId).catch(() => []),
       backups: await backups(db),
       disk: checkDisk ? await readDisk().catch(() => null) : undefined,
     };
