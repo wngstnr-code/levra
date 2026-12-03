@@ -54,8 +54,9 @@ const anyCountries = blockedCountries.size > 0 || [...blockedCountriesByChain.va
 if (anyCountries && !env.GEO_COUNTRY_HEADER) throw new Error("A country block list needs GEO_COUNTRY_HEADER to know the visitor's country");
 const blockedRegions = new Set((env.BLOCKED_REGIONS ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean));
 if (blockedRegions.size > 0 && !(env.GEO_REGION_HEADER && env.GEO_COUNTRY_HEADER)) throw new Error("BLOCKED_REGIONS needs GEO_REGION_HEADER and GEO_COUNTRY_HEADER");
-const compliance = env.TERMS_VERSION ? { termsVersion: env.TERMS_VERSION, countryHeader: env.GEO_COUNTRY_HEADER, blockedCountries, blockedCountriesByChain, regionHeader: env.GEO_REGION_HEADER, blockedRegions } : undefined;
-if (!compliance) logger.warn("region and terms routes off: TERMS_VERSION is not set; the web app cannot pass its gate");
+const regionLists = anyCountries || blockedRegions.size > 0;
+const compliance = env.TERMS_VERSION || regionLists ? { termsVersion: env.TERMS_VERSION, countryHeader: env.GEO_COUNTRY_HEADER, blockedCountries, blockedCountriesByChain, regionHeader: env.GEO_REGION_HEADER, blockedRegions } : undefined;
+if (!env.TERMS_VERSION) logger.warn(regionLists ? "terms routes off: TERMS_VERSION is not set; opening and depositing are checked by region only (D-123)" : "region and terms gate off: no TERMS_VERSION and no country or region list");
 const iris = createIris();
 const across = env.ACROSS_API_KEY ? createAcross({ apiKey: env.ACROSS_API_KEY }) : undefined;
 if (!across) logger.info("Across deposit routes off: ACROSS_API_KEY is not set");

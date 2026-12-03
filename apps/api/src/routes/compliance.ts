@@ -6,8 +6,8 @@ import { getAddress, isAddress, type Address, type PublicClient } from "viem";
 import { ApiHttpError, upstream } from "../errors";
 
 export type ComplianceOptions = {
-  /** The terms version users must accept. Changing it asks everyone to accept again. */
-  termsVersion: string;
+  /** The terms version users must accept. Changing it asks everyone to accept again. Without it only the region is checked (D-123). */
+  termsVersion?: string;
   /** Request header with the visitor's ISO country code, set by the CDN in front of the API, for example `cf-ipcountry`. */
   countryHeader?: string;
   /** ISO 3166-1 alpha-2 codes, upper case, refused on every chain. Decided with counsel (X-10). */
@@ -70,12 +70,14 @@ export function createCompliance(db: Db, opts: ComplianceOptions): Compliance {
     // Without a region the country decides: a region list narrows a country, it cannot refuse every visitor of it.
     return rc !== null && blockedRegions.has(rc);
   };
+  const { termsVersion } = opts;
   const accepted = async (address: Address) =>
+    termsVersion !== undefined &&
     (
       await db
         .select({ a: termsAcceptances.address })
         .from(termsAcceptances)
-        .where(and(eq(termsAcceptances.address, address.toLowerCase()), eq(termsAcceptances.termsVersion, opts.termsVersion)))
+        .where(and(eq(termsAcceptances.address, address.toLowerCase()), eq(termsAcceptances.termsVersion, termsVersion)))
     ).length > 0;
 
   return {
@@ -84,13 +86,14 @@ export function createCompliance(db: Db, opts: ComplianceOptions): Compliance {
     accepted,
     async require(c, address, chainId) {
       if (regionBlocked(c, chainId)) throw new ApiHttpError("REGION_BLOCKED", "Levra is not available in your region.");
-      if (!(await upstream(() => accepted(address)))) throw new ApiHttpError("TERMS_NOT_ACCEPTED", `Accept the terms of use (version ${opts.termsVersion}) first.`);
+      if (termsVersion === undefined) return;
+      if (!(await upstream(() => accepted(address)))) throw new ApiHttpError("TERMS_NOT_ACCEPTED", `Accept the terms of use (version ${termsVersion}) first.`);
     },
   };
 }
 
 /** Region and terms (BE-52). Smart wallets can accept too: viem checks ERC-1271 and ERC-6492 signatures on chain. */
-export function complianceRoutes(db: Db, client: PublicClient, compliance: Compliance, opts: ComplianceOptions) {
+export function complianceRoutes(db: Db, client: PublicClient, compliance: Compliance, opts: ComplianceOptions & { termsVersion: string }) {
   const app = new Hono();
 
   app.get("/v1/eligibility", async (c) => {
