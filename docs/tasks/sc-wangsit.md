@@ -80,7 +80,7 @@ Tasks marked **(spike)** exist to prove an assumption. Write the result in the d
   - Needs: SC-10 to SC-13.
   - Do: one script that deploys the oracle, creates the aQQQ long market on Morpho (hard limit 77%), deploys `RiskManager`, the router and `Lens`, fills in the settings, and writes `contracts/deployments/<environment>.json` as defined in 03. `make fork` runs it on the local fork.
   - Done when: Dharu and Nabil can run `make fork` and get the same addresses; `packages/shared/addresses.ts` and `markets.ts` read that file.
-  - Note: the script deploys everything and writes the deployment file. `packages/shared` validates that file (`deployments.ts`), reads it from disk for Node (`deployments.node.ts`) and joins it with the stock list (`markets.ts`). A test parses the real file written on a local fork. `monad.json` is committed and `deployments.monad.ts` bundles it for the browser. Still to do: Dharu and Nabil running `make fork` and `make deploy-fork`. Fork addresses match between machines only with the same `FORK_BLOCK`.
+  - Note: the script deploys everything and writes the deployment file. `packages/shared` validates that file (`deployments.ts`), reads it from disk for Node (`deployments.node.ts`) and joins it with the stock list (`markets.ts`). A test parses the real file written on a local fork. `monad.json` is committed and `deployments.monad.ts` bundles it for the browser. Still to do: Nabil running `make fork` and `make deploy-fork`. Dharu's run on 3 December 2026 gave the same router, risk manager, lens and liquidator as Wangsit's (block 127241534, #223). Fork addresses match between machines only with the same `FORK_BLOCK`.
 
 - [x] **SC-15 · Staging on mainnet**
   - Needs: SC-14, X-03.
@@ -357,8 +357,8 @@ Move Monad from Anchored to Chainlink's xStocks feeds. SC-90, BE-103 and FE-102 
   - Done when: the new markets are enabled onchain, a real long and a real short go through the router on one new market and close in full, and the hashes are in PROGRESS.
   - Note (2 December 2026): branch `sc/SC-90-monad-chainlink`. wTSLAx verified on Monad: `0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171`, asset TSLAx `0x8aD3c73F833d3F9A523aB01476625F269aEB7Cf0`, the same wrapper implementation, pauser, owner and sanctions list as the other three. `config/monad-chainlink.json` (8 markets, long and short), `script/AddMarkets.s.sol` (step 1 oracles and Morpho markets from any key, step 2 one timelock batch for the Safe as Safe Transaction Builder files), `make add-markets-monad-dry` and `make add-markets-monad`. Fork test `test/AddMarkets.t.sol` (6 tests): every oracle reads its feed, the batch needs the Safe and the delay, after it the new markets pass `checkOpen` and the five Anchored ones revert `MarketNotEnabled`. Full Monad suite 148 passed. Mainnet dry run: 16 transactions, about 1.63 MON. Waits for: the `packages/shared` change for two markets with the same symbol (interface process), then the broadcast.
 
-- [~] **SC-91 · ABIs for the issuer control alert**
+- [x] **SC-91 · ABIs for the issuer control alert**
   - Needs: nothing. BE-105 waits for it (#231).
   - Do: `owner()` and `pauser()` in `IXStock`, `owner()` in `ISanctionsList`, a new `IProxyAdmin` with `owner()`, exported with `make abis`.
   - Done when: the ABIs are in `packages/shared/abis` on `main`.
-  - Note (3 December 2026): every getter answers onchain for the wrapped xStocks and the xStocks under them, and for the sanctions list, on Monad and X Layer.
+  - Note (3 December 2026): every getter answers onchain for the wrapped xStocks and the xStocks under them, and for the sanctions list, on Monad and X Layer. Merged in #236.
