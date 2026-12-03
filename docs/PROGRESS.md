@@ -325,6 +325,7 @@ One section per person. Add your lines only at the top of your own section, each
 
 Newest first.
 
+- 3 December 2026 (night): BE-105 code in #237, on the ABIs from #236. The monitor watches 35 control values on Monad and 35 on X Layer (owner, pauser, proxy admin, implementation, proxy admin owners, sanctions list owner) and alerts once on a change. Fork test passes. Next: merge, deploy to the VPS, check both chains store their first values.
 - 3 December 2026 (later): SC-14 on my machine: `make fork FORK_BLOCK=127241534` and the fork deploy gave router `0x6fFa22292b86D678fF6621eEdC9B15e68dC44DcD` (#223). `make deploy-fork` stops at `--network monad` with forge 1.7.1, so the same `forge script` ran without it. BE-105 waits for the ABIs from Wangsit (blocker above, asked on #231). X-03 waits for the SC-90 execute (4 December after 08:50 UTC).
 
 - 3 December 2026 (BE-103): #235. The Monad fork test of long and short quotes on the Chainlink markets found a bug: an open quote took the first market with the symbol and side, so a QQQ quote bought aQQQ for the close-only Anchored market. Fixed (`openMarket`), then QQQ, NVDA, SPY and TSLA long and short all opened and closed in full through the router, within 26 bps of the preview (05). Base (BE-72) and X Layer (BE-81) passed before. Next: `/v1/143/markets` after the timelock batch (4 December 08:50 UTC), then the first Monad feed weekend (5 to 7 December).
