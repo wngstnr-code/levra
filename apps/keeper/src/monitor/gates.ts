@@ -79,7 +79,6 @@ async function monadGates(client: PublicClient, accounts: { name: string; addres
         blockedWhen: isTrue,
       })),
     ),
-    // The sanctions list joins once packages/shared names it on Monad (requested from SC, BE-103).
     xStockGates(client, Object.values(monadChainlinkStocks), ext.xStocksSanctionsList, accounts),
   ]);
   return [...anchored, ...xstocks];
