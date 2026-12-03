@@ -33,6 +33,15 @@ export function liqDistanceBps(oraclePriceE8: bigint, liqPriceE8: bigint): numbe
 /** Lens reports price 0 when the oracle's `snapshot()` reverts: a non-positive or missing price (BE-99). */
 export const hasNoPrice = (m: MarketState) => m.oraclePriceE8 === 0n;
 
+/**
+ * The market a new position opens on: the one that is not close-only (D-121: on Monad the Chainlink QQQ market, not the
+ * Anchored one with the same symbol and side). Falls back to a close-only market, whose open the chain then refuses.
+ */
+export function openMarket(markets: MarketState[], symbol: string, side: "long" | "short"): MarketState | undefined {
+  const own = markets.filter((x) => x.info.symbol === symbol && x.info.side === side);
+  return own.find((x) => !x.info.closeOnly) ?? own.at(-1);
+}
+
 /** Opening needs a price at every step: RiskManager checks the fill and the LTV against it. */
 export function requirePrice(m: MarketState): void {
   if (hasNoPrice(m)) throw new ApiHttpError("BAD_REQUEST", "The oracle has no price for this market right now, so a position cannot be opened.", { oraclePriceE8: "0" });

@@ -25,6 +25,7 @@ import {
   liqDistanceBps,
   maxLtvWithAccrual,
   midPriceE8,
+  openMarket,
   requirePrice,
   tokenDecimals,
   warningList,
@@ -45,7 +46,7 @@ export async function quoteOpenLong({ reader, swap }: QuoteDeps, req: QuoteOpenR
     upstream(reader.latestBlock),
     upstream(() => reader.positions(req.user, { fresh: true })),
   ]);
-  const m = markets.find((x) => x.info.symbol === req.symbol && x.info.side === "long");
+  const m = openMarket(markets, req.symbol, "long");
   if (!m) throw new ApiHttpError("NOT_FOUND", `No long market for ${req.symbol}.`);
   requirePrice(m);
 
