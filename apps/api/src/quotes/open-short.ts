@@ -25,6 +25,7 @@ import {
   execPriceE8,
   maxLtvWithAccrual,
   midPriceE8,
+  openMarket,
   requirePrice,
   tokenDecimals,
   warningList,
@@ -54,7 +55,7 @@ export async function quoteOpenShort({ reader, swap }: QuoteDeps, req: QuoteOpen
     upstream(reader.latestBlock),
     upstream(() => reader.positions(req.user, { fresh: true })),
   ]);
-  const m = markets.find((x) => x.info.symbol === req.symbol && x.info.side === "short");
+  const m = openMarket(markets, req.symbol, "short");
   if (!m) throw new ApiHttpError("NOT_FOUND", `No short market for ${req.symbol}.`);
   requirePrice(m);
 
