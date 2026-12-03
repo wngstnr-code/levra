@@ -325,6 +325,7 @@ One section per person. Add your lines only at the top of your own section, each
 
 Newest first.
 
+- 4 December 2026: BE-105 done. #237 merged and deployed (`2f3f360`); the monitor stored 35 control values on Monad and 35 on X Layer, and alerts on any change from now on. The change of 2 December is before this baseline, so it is recorded only in 05.
 - 3 December 2026 (night): BE-105 code in #237, on the ABIs from #236. The monitor watches 35 control values on Monad and 35 on X Layer (owner, pauser, proxy admin, implementation, proxy admin owners, sanctions list owner) and alerts once on a change. Fork test passes. Next: merge, deploy to the VPS, check both chains store their first values.
 - 3 December 2026 (later): SC-14 on my machine: `make fork FORK_BLOCK=127241534` and the fork deploy gave router `0x6fFa22292b86D678fF6621eEdC9B15e68dC44DcD` (#223). `make deploy-fork` stops at `--network monad` with forge 1.7.1, so the same `forge script` ran without it. BE-105 waits for the ABIs from Wangsit (blocker above, asked on #231). X-03 waits for the SC-90 execute (4 December after 08:50 UTC).
 
