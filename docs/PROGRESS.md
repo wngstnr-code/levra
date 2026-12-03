@@ -2,7 +2,7 @@
 
 One place to see where the build stands. Task checkboxes live in the task files. This file holds the milestones, blockers, checkpoint results, real transactions and the daily log.
 
-Last updated: 2 December 2026
+Last updated: 3 December 2026
 
 ## How to update
 
@@ -44,7 +44,7 @@ Refresh with the command above.
 
 | Area | Owner | Total | Done | In progress |
 |---|---|---|---|---|
-| Smart contracts | Wangsit | 50 | 39 | 4 |
+| Smart contracts | Wangsit | 51 | 40 | 4 |
 | Backend | Dharu | 69 | 48 | 21 |
 | Frontend | Nabil | 59 | 17 | 35 |
 | Shared tasks | All three | 16 | 1 | 6 |
@@ -72,7 +72,6 @@ Add a row the day a blocker appears. Remove it when solved and note the fix in t
 | 20 November 2026 | Wangsit | Dharu | Keeper and indexer on Base and X Layer: `priceId()` of `ChainlinkSessionOracle` is the feed address, and prices arrive as Chainlink `AnswerUpdated` events, not Anchored events | BE-73, BE-80 |
 | 20 November 2026 | Wangsit | All three | Seed funds of X-31 (Base) and X-35 (X Layer). Signers are done (team Safe on all three chains, 05). Ownership is with the timelock and the Safe on all three chains (25 November 2026). The deployer `0x7C7b...47D0` holds 0.0020 ETH on Base and 0.0016 OKB on X Layer (read on 25 November 2026); the Base dry run needs under 0.001 ETH. Read on 2 December 2026 from the live API: `availableLiquidityRaw` is 0 on all 16 Base and all 8 X Layer markets, so no position with a loan can open there. The X Layer submission (7 December) needs a real long and short | SC-77, SC-84 |
 | 2 December 2026 | Wangsit (SC-90 execute, SC-84 and X-35 seed) | All three | Decide whether to run the SC-90 execute and the xStocks seeds after the control change of 2 December (05, Known issues). xStocks is not contacted (Wangsit, 2 December 2026) | SC-90, SC-84, X-35 |
-| 3 December 2026 | Dharu (BE-105, alert on an issuer control change) | Wangsit | ABIs in `packages/shared/abis` for the reads: `owner()` and `pauser()` on `IXStock`, `owner()` on `ISanctionsList`, and a proxy admin interface with `owner()`, exported by `export-abis`. The proxy admin and implementation slots are read from storage and need no ABI | BE-105 |
 | 13 October 2026 | Dharu | Dharu | KyberSwap API key (client IDs are no longer whitelisted; ask business@kyber.network, then set `KYBER_API_KEY` on api and keeper). The Aurora Intents key is no longer needed (D-50) | BE-04, BE-96 |
 | 14 October 2026 | Wangsit, Nabil | Dharu | Counsel's answer on the proposed country list (D-42) and on investor checks (Q-31), a published terms version (X-11) for `TERMS_VERSION`. The CDN exists (Cloudflare on `levra.finance`); turning its proxy on for the API follows `hosting.md` "Cloudflare in front" (D-103). Until `TERMS_VERSION` is set the web app cannot pass its gate | BE-52 |
 | 13 October 2026 | Dharu | Dharu | Envio HyperSync API token from app.envio.dev, so the indexers read from HyperSync instead of the RPC endpoint. Whether HyperSync serves Base and X Layer is not verified | BE-06, BE-13, BE-95 |
@@ -392,6 +391,7 @@ Newest first.
 
 Newest first.
 
+- 3 December 2026 (night): SC-91 done (#236: ABIs for BE-105, so Dharu can start). SC-14: my fork deploy at block 127241534 matches Dharu's router, risk manager, lens and liquidator; Nabil's run is left. Forge 1.7.1 does not know `--network monad`, 1.8.3 does (contracts README). #234 asks Nabil to keep the landing and the app on separate domains and tabs. xStocks read again: the control addresses are still the new ones. Next: the team decides on the SC-90 execute (from 4 December, 15:50 WIB).
 - 2 December 2026 (end of day): #230 merged, so the sanctions list blocker is removed. The high known issue on closing with a stale price is removed: SC-86 is in the live router on Monad, Base and X Layer (Sourcify exact match, the same source as `main`). Across addresses for `packages/shared` still wait for the first quote with a key: only the older flow's contracts are known (05). 08 now gives the Metropolis announcement as 11 November.
 - 2 December 2026 (late night): #230 adds the xStocks sanctions list on Monad (asked for BE-103; none of our addresses is listed). While checking, found that xStocks' owner, pauser and proxy admin owner changed today on Monad (05, high known issue, T-23). xStocks is not contacted (my decision). Next: the team decides on the 4 December execute and on the X Layer seed. BE-105 asks Dharu for an alert on such changes.
 - 2 December 2026 (night, after #227): SC-61 closed, the Help link is live on all three chains; two stale rows fixed in `docs/public/contracts.md` (the timelock already owns the contracts, the vault lends to the three Anchored longs).
