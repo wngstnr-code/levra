@@ -6,7 +6,6 @@ import { useDeviceImages } from "./useDeviceImages";
 const S = {
   markets: "/landing/screen-markets.jpg",
   trade: "/landing/screen-trade.jpg",
-  detail: "/landing/screen-detail.jpg",
   earn: "/landing/screen-earn.jpg",
   stats: "/landing/screen-stats.jpg",
   tradeBase: "/landing/screen-trade-base.jpg",
@@ -39,9 +38,9 @@ const scenes: Scene[] = [
     cam: "cam-drift",
     bg: "bg-ink",
     render: () => (
-      <div className="absolute top-1/2 left-1/2 flex gap-[3vw] [transform:translate(-50%,-50%)_rotateX(32deg)_rotateZ(-22deg)]">
-        {[S.markets, S.trade, S.detail, S.stats, S.earn].map((src, i) => (
-          <Screen key={src} src={src} className="w-[22vw] min-w-[170px]" style={{ transform: `translateY(${i % 2 ? 16 : -6}vh)` }} />
+      <div className="absolute top-1/2 left-1/2 flex gap-[6vw] [transform:translate(-50%,-50%)_rotateX(32deg)_rotateZ(-22deg)]">
+        {[S.markets, S.trade, S.stats, S.earn, S.xlayer].map((src, i) => (
+          <Screen key={src} src={src} className="w-[17vw] min-w-[150px]" style={{ transform: `translateY(${i % 2 ? 14 : -4}vh)` }} />
         ))}
       </div>
     ),
@@ -55,7 +54,9 @@ const scenes: Scene[] = [
         <p aria-hidden className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-[family-name:var(--font-display)] text-[17vw] leading-none font-extrabold tracking-[-0.05em] text-ink uppercase">
           Long
         </p>
-        <Screen src={S.tradeBase} className="absolute top-1/2 left-1/2 w-[24vw] min-w-[200px] [transform:translate(-50%,-46%)_rotateY(-14deg)_rotateX(6deg)]" />
+        <div className="absolute inset-0 z-10 [perspective:1200px]">
+          <Screen src={S.tradeBase} className="absolute top-1/2 left-1/2 w-[22vw] min-w-[190px] [transform:translate(-50%,-46%)_rotateY(-14deg)_rotateX(6deg)]" />
+        </div>
       </>
     ),
   },
@@ -65,7 +66,7 @@ const scenes: Scene[] = [
     bg: "bg-peri",
     render: () => (
       <div className="absolute top-1/2 left-0 flex -translate-y-1/2 gap-[2.4vw] pl-[6vw]">
-        {[S.xlayer, S.earn, S.trade, S.markets, S.stats, S.detail, S.tradeBase].map((src) => (
+        {[S.xlayer, S.earn, S.trade, S.markets, S.stats, S.tradeBase].map((src) => (
           <Screen key={src} src={src} className="w-[19vw] min-w-[150px]" />
         ))}
       </div>
@@ -77,10 +78,10 @@ const scenes: Scene[] = [
     bg: "bg-peach",
     render: (devices) => (
       <>
-        <p aria-hidden className={`absolute inset-x-0 top-[20%] text-center ${PIXEL} text-[6vw] leading-[1.2] text-ink`}>
+        <p aria-hidden className={`absolute inset-x-0 top-[24%] text-center ${PIXEL} text-[6vw] leading-[1.2] text-ink`}>
           LONG SHORT LEND
         </p>
-        <div className="absolute inset-x-0 bottom-[4%] flex h-[66%] items-end justify-center gap-[2vw]">
+        <div className="absolute inset-x-0 bottom-[4%] flex h-[56%] items-end justify-center gap-[2vw]">
           {devices?.slice(0, 3).map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={src} src={src} alt="" className="device-float h-full w-auto object-contain" style={{ animationDelay: `${i * -0.6}s` }} />
@@ -98,7 +99,7 @@ const scenes: Scene[] = [
         // eslint-disable-next-line @next/next/no-img-element
         <img src={macro} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <Screen src={S.detail} className="absolute top-1/2 left-1/2 w-[60vw] -translate-x-1/2 -translate-y-[30%]" />
+        <Screen src={S.trade} className="absolute top-1/2 left-1/2 w-[60vw] -translate-x-1/2 -translate-y-[30%]" />
       ),
   },
   {
@@ -168,15 +169,15 @@ export function LandingStory() {
       <section ref={reel} aria-label="The app" className="relative h-[200svh] bg-ink">
         <div className="sticky top-0 h-svh overflow-hidden">
           <div key={scene} className={`reel-cut absolute inset-0 overflow-hidden ${shot.bg}`} style={{ animationDuration: "0.42s" }}>
-            <div className={`absolute inset-0 [perspective:1400px] [transform-style:preserve-3d] ${shot.cam}`} style={{ animationDuration: `${SCENE_MS}ms` }}>
+            <div className={`absolute inset-0 [perspective:1400px] ${shot.cam}`} style={{ animationDuration: `${SCENE_MS}ms` }}>
               {shot.render(images?.grid ?? null, images?.macro ?? null)}
             </div>
           </div>
-          <div aria-hidden className={`pointer-events-none absolute inset-x-[5vw] top-[110px] flex justify-between ${PIXEL} text-[10px] text-white mix-blend-difference`}>
-            <span>
+          <div aria-hidden className={`pointer-events-none absolute inset-x-[5vw] top-[110px] z-20 flex justify-between ${PIXEL} text-[10px] text-lime`}>
+            <span className="rounded-full bg-ink/85 px-3 py-2">
               <span className="animate-[lcd-blink_1s_steps(1)_infinite] text-[#ff3b30]">●</span> REC · CAM {String.fromCharCode(65 + scene)}
             </span>
-            <span>
+            <span className="rounded-full bg-ink/85 px-3 py-2">
               {String(scene + 1).padStart(2, "0")}/{String(scenes.length).padStart(2, "0")} {shot.name}
             </span>
           </div>
