@@ -18,7 +18,7 @@ import { loadOracleReport } from "../oracle/report";
 import { morphoOn } from "../chain";
 import type { Job } from "../runner";
 import { marketsById, openStocks, oracleSourceId } from "../stocks";
-import { BACKUP_KINDS, evaluate, oracleLimit, type BackupKind, type Finding, type OracleLimit, type Snapshot } from "./checks";
+import { BACKUP_KINDS, evaluate, oracleLimit, retiredKey, type BackupKind, type Finding, type OracleLimit, type Snapshot } from "./checks";
 
 const SESSIONS = ["UNKNOWN", "PRE_MARKET", "REGULAR", "POST_MARKET", "OVERNIGHT", "CLOSED"];
 /** The oracle limits come from a heavy query over weeks of data; once an hour is enough. */
@@ -55,7 +55,14 @@ export type Notice = { key: string; text: string };
  * alerts on every change after the first, an event alerts once. State is written only after its notice went out, so a
  * failed send is retried next run.
  */
-export async function reconcile(db: Db, chainId: number, findings: Finding[], now: Date, send: (n: Notice) => Promise<void>): Promise<{ sent: number; failed: number }> {
+export async function reconcile(
+  db: Db,
+  chainId: number,
+  findings: Finding[],
+  now: Date,
+  send: (n: Notice) => Promise<void>,
+  retired: (key: string) => boolean = () => false,
+): Promise<{ sent: number; failed: number }> {
   const rows = new Map((await db.select().from(monitorState).where(eq(monitorState.chainId, chainId))).map((r) => [r.key, r]));
   let sent = 0;
   let failed = 0;
@@ -105,8 +112,10 @@ export async function reconcile(db: Db, chainId: number, findings: Finding[], no
     }
   }
   for (const row of rows.values()) {
-    if (!row.active || seen.has(row.key) || !VANISHING_PREFIXES.some((p) => row.key.startsWith(p))) continue;
-    if (!row.notified || (await tell(row.key, `RESOLVED: ${row.message ?? row.key} It is gone now.`))) await put(row.key, { active: false, since: null, notified: false, value: null, message: row.message });
+    if (!row.active || seen.has(row.key)) continue;
+    const note = VANISHING_PREFIXES.some((p) => row.key.startsWith(p)) ? "It is gone now." : retired(row.key) ? "It is no longer checked: the market is close-only." : null;
+    if (note === null) continue;
+    if (!row.notified || (await tell(row.key, `RESOLVED: ${row.message ?? row.key} ${note}`))) await put(row.key, { active: false, since: null, notified: false, value: null, message: row.message });
   }
   return { sent, failed };
 }
@@ -317,7 +326,8 @@ export function createMonitor({ client, deployment, channels, wallets, apiUrl, c
         if (channels.length === 0) return;
         await Promise.all(channels.map((c) => c(`[Levra ${chains[chainId].name}] ${n.text}`)));
       };
-      const result = await reconcile(db, chainId, findings, new Date(snapshot.now * 1000), send);
+      const checkedStocks = new Set(snapshot.stocks.map((s) => s.symbol));
+      const result = await reconcile(db, chainId, findings, new Date(snapshot.now * 1000), send, (key) => retiredKey(key, checkedStocks, openIds));
       const firing = findings.filter((f) => f.kind === "condition" && f.active).map((f) => f.key);
       if (result.failed > 0) throw new Error(`${result.failed} team alert(s) could not be sent; they will be retried`);
       return { oracleLimits: limits, firing, sent: result.sent };
