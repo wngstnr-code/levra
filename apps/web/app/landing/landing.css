@@ -139,3 +139,54 @@
     transition: none;
   }
 }
+
+/* The reel: each scene enters with a short RGB tear, like a cut in a video, then its camera moves. */
+.reel-cut {
+  animation: reel-cut 0.42s steps(1) both;
+}
+.reel-cut .reel-red,
+.reel-cut .reel-cyan {
+  animation: reel-red 0.42s steps(1) both;
+}
+.reel-cut .reel-cyan {
+  animation-name: reel-cyan;
+}
+@keyframes reel-cut {
+  0% { clip-path: inset(0 0 62% 0); transform: translateX(-4%); filter: brightness(1.8); }
+  15% { clip-path: inset(30% 0 20% 0); transform: translateX(3%); }
+  30% { clip-path: inset(0 0 0 0); transform: translateX(-2%) skewX(-3deg); }
+  45% { clip-path: inset(48% 0 0 0); transform: translateX(1%); filter: none; }
+  60%, 100% { clip-path: inset(0 0 0 0); transform: none; }
+}
+@keyframes reel-red {
+  0% { transform: translateX(22px); opacity: 0.8; }
+  40% { transform: translateX(-12px); opacity: 0.8; }
+  70%, 100% { transform: none; opacity: 0; }
+}
+@keyframes reel-cyan {
+  0% { transform: translateX(-22px); opacity: 0.8; }
+  40% { transform: translateX(12px); opacity: 0.8; }
+  70%, 100% { transform: none; opacity: 0; }
+}
+
+/* Cameras, one per scene. Each runs once for the length of its scene. */
+.cam-drift { animation: cam-drift linear both; }
+.cam-push { animation: cam-push cubic-bezier(0.3, 0, 0.2, 1) both; }
+.cam-pan { animation: cam-pan linear both; }
+.cam-orbit { animation: cam-orbit ease-out both; }
+.cam-macro { animation: cam-macro ease-out both; }
+.cam-spin { animation: cam-spin cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes cam-drift { from { transform: translate(4vw, 6vh) scale(1.05); } to { transform: translate(-4vw, -6vh) scale(1); } }
+@keyframes cam-push { from { transform: scale(0.92) rotate(-2deg); } to { transform: scale(1.18) rotate(1deg); } }
+@keyframes cam-pan { from { transform: translateX(0); } to { transform: translateX(-60vw); } }
+@keyframes cam-orbit { from { transform: rotateY(18deg) scale(1.08); } to { transform: rotateY(-8deg) scale(1); } }
+@keyframes cam-macro { from { transform: scale(1.35) rotate(4deg); } to { transform: scale(1.05) rotate(0); } }
+@keyframes cam-spin { from { transform: rotate(-14deg) scale(1.2); } to { transform: rotate(6deg) scale(1); } }
+
+.fan-card { transform: translateX(-50%) rotate(0); animation: fan-open 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both; }
+@keyframes fan-open { to { transform: translateX(-50%) rotate(var(--fan)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-cut, .reel-cut *, [class*="cam-"], .fan-card { animation: none !important; }
+  .fan-card { transform: translateX(-50%) rotate(var(--fan)); }
+}

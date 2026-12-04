@@ -1,63 +1,163 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDeviceImages } from "./useDeviceImages";
 
-const screens = [
-  { src: "/landing/screen-markets.jpg", alt: "Levra markets screen" },
-  { src: "/landing/screen-trade.jpg", alt: "Levra trade screen" },
-  { src: "/landing/screen-detail.jpg", alt: "Levra market detail screen" },
+const S = {
+  markets: "/landing/screen-markets.jpg",
+  trade: "/landing/screen-trade.jpg",
+  detail: "/landing/screen-detail.jpg",
+  earn: "/landing/screen-earn.jpg",
+  stats: "/landing/screen-stats.jpg",
+  tradeBase: "/landing/screen-trade-base.jpg",
+  xlayer: "/landing/screen-markets-xlayer.jpg",
+};
+
+const SCENE_MS = 2600;
+const PIXEL = "font-[family-name:var(--font-pixel)]";
+
+/** A phone screen card. The red and cyan copies tear apart on every cut. */
+function Screen({ src, className = "", style }: { src: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <div className={`${className.includes("absolute") ? "" : "relative "}shrink-0 overflow-hidden rounded-[6%/3%] bg-[#16171b] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.7)] ${className}`} style={style}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className="block w-full" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden className="reel-red absolute inset-0 w-full opacity-0 mix-blend-screen [filter:sepia(1)_saturate(8)_hue-rotate(300deg)]" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden className="reel-cyan absolute inset-0 w-full opacity-0 mix-blend-screen [filter:sepia(1)_saturate(8)_hue-rotate(140deg)]" />
+    </div>
+  );
+}
+
+type Scene = { name: string; cam: string; bg: string; render: (devices: string[] | null, macro: string | null) => React.ReactNode };
+
+/** Each scene has its own set, colour and camera move, like shots cut together in an edit. */
+const scenes: Scene[] = [
+  {
+    name: "WIDE",
+    cam: "cam-drift",
+    bg: "bg-ink",
+    render: () => (
+      <div className="absolute top-1/2 left-1/2 flex gap-[3vw] [transform:translate(-50%,-50%)_rotateX(32deg)_rotateZ(-22deg)]">
+        {[S.markets, S.trade, S.detail, S.stats, S.earn].map((src, i) => (
+          <Screen key={src} src={src} className="w-[22vw] min-w-[170px]" style={{ transform: `translateY(${i % 2 ? 16 : -6}vh)` }} />
+        ))}
+      </div>
+    ),
+  },
+  {
+    name: "PUSH IN",
+    cam: "cam-push",
+    bg: "bg-lime",
+    render: () => (
+      <>
+        <p aria-hidden className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-[family-name:var(--font-display)] text-[17vw] leading-none font-extrabold tracking-[-0.05em] text-ink uppercase">
+          Long
+        </p>
+        <Screen src={S.tradeBase} className="absolute top-1/2 left-1/2 w-[24vw] min-w-[200px] [transform:translate(-50%,-46%)_rotateY(-14deg)_rotateX(6deg)]" />
+      </>
+    ),
+  },
+  {
+    name: "DOLLY",
+    cam: "cam-pan",
+    bg: "bg-peri",
+    render: () => (
+      <div className="absolute top-1/2 left-0 flex -translate-y-1/2 gap-[2.4vw] pl-[6vw]">
+        {[S.xlayer, S.earn, S.trade, S.markets, S.stats, S.detail, S.tradeBase].map((src) => (
+          <Screen key={src} src={src} className="w-[19vw] min-w-[150px]" />
+        ))}
+      </div>
+    ),
+  },
+  {
+    name: "HANDSETS",
+    cam: "cam-orbit",
+    bg: "bg-peach",
+    render: (devices) => (
+      <>
+        <p aria-hidden className={`absolute inset-x-0 top-[20%] text-center ${PIXEL} text-[6vw] leading-[1.2] text-ink`}>
+          LONG SHORT LEND
+        </p>
+        <div className="absolute inset-x-0 bottom-[4%] flex h-[66%] items-end justify-center gap-[2vw]">
+          {devices?.slice(0, 3).map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" className="device-float h-full w-auto object-contain" style={{ animationDelay: `${i * -0.6}s` }} />
+          ))}
+        </div>
+      </>
+    ),
+  },
+  {
+    name: "MACRO",
+    cam: "cam-macro",
+    bg: "bg-[#0d0e10]",
+    render: (_, macro) =>
+      macro ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={macro} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <Screen src={S.detail} className="absolute top-1/2 left-1/2 w-[60vw] -translate-x-1/2 -translate-y-[30%]" />
+      ),
+  },
+  {
+    name: "TOP DOWN",
+    cam: "cam-spin",
+    bg: "bg-lilac",
+    render: () => (
+      <div className="absolute top-[82%] left-1/2 h-0 w-0">
+        {[S.earn, S.markets, S.trade, S.stats, S.xlayer].map((src, i) => (
+          <Screen key={src} src={src} className="fan-card absolute bottom-0 left-0 w-[16vw] min-w-[130px] origin-bottom" style={{ "--fan": `${(i - 2) * 16}deg` } as React.CSSProperties} />
+        ))}
+      </div>
+    ),
+  },
 ];
 
-/** 0 while `el` is below the view, 1 once its end has reached the top. */
-function progress(el: HTMLElement) {
-  const r = el.getBoundingClientRect();
-  return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+/** Plays the scenes in a loop while the reel is on screen; reduced motion keeps the first scene still. */
+function useScene(reel: React.RefObject<HTMLElement | null>) {
+  const [scene, setScene] = useState(0);
+  useEffect(() => {
+    const el = reel.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer = 0;
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(timer);
+      if (e?.isIntersecting) timer = window.setInterval(() => setScene((s) => (s + 1) % scenes.length), SCENE_MS);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [reel]);
+  return scene;
 }
 
 /**
- * The work reel and "what is Levra": real app screens tilted in 3D on black, with a red and cyan split that follows the
- * scroll speed; a close-up of the phone; then a lime panel that slides up over it, tilted until it settles.
+ * The reel and "what is Levra": short shots of the real app, each with its own set and camera, cut with an RGB tear
+ * like an edit; then a lime panel slides up over it, tilted until it settles.
  */
 export function LandingStory() {
   const reel = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const macro = useRef<HTMLDivElement>(null);
   const about = useRef<HTMLElement>(null);
   const images = useDeviceImages();
+  const scene = useScene(reel);
+  const shot = scenes[scene]!;
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let last = window.scrollY;
-    let split = 0;
-    let raf = 0;
-    const frame = () => {
-      raf = 0;
-      const y = window.scrollY;
-      split = still ? 0 : Math.min(14, split * 0.8 + Math.abs(y - last) * 0.25);
-      last = y;
-      const p = reel.current ? progress(reel.current) : 0;
-      if (stage.current) {
-        stage.current.style.setProperty("--split", `${split.toFixed(2)}px`);
-        stage.current.style.transform = `translate3d(0, ${(0.2 - p) * 60}vh, 0) rotateX(32deg) rotateZ(-22deg)`;
-      }
-      // The close-up rises over the reel in the second half.
-      if (macro.current) macro.current.style.clipPath = `inset(${Math.max(0, 100 - Math.max(0, p - 0.45) * 260)}% 0 0 0)`;
-      if (about.current) {
-        const r = about.current.getBoundingClientRect();
-        const enter = Math.min(1, Math.max(0, 1 - r.top / window.innerHeight));
-        about.current.style.transform = `rotate(${still ? 0 : (1 - enter) * -4}deg)`;
-      }
-      if (split > 0.05) raf = requestAnimationFrame(frame);
-    };
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (!about.current) return;
+      const r = about.current.getBoundingClientRect();
+      const enter = Math.min(1, Math.max(0, 1 - r.top / window.innerHeight));
+      about.current.style.transform = `rotate(${still ? 0 : (1 - enter) * -4}deg)`;
     };
-    frame();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -65,25 +165,20 @@ export function LandingStory() {
 
   return (
     <>
-      <section ref={reel} aria-label="The app" className="relative h-[260svh] bg-ink">
-        <div className="sticky top-0 h-svh overflow-hidden [perspective:1400px]">
-          <div ref={stage} className="absolute top-1/2 left-1/2 flex -translate-x-1/2 gap-[4vw] will-change-transform [transform-style:preserve-3d]" style={{ marginLeft: "-36vw", marginTop: "-30vh" }}>
-            {[...screens, ...screens].map((s, i) => (
-              <div key={i} className="relative w-[26vw] max-w-[420px] min-w-[200px] shrink-0 overflow-hidden rounded-[28px] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] max-md:w-[60vw]" style={{ transform: `translateY(${i % 2 ? 18 : -6}vh)` }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.src} alt={i < screens.length ? s.alt : ""} loading="lazy" className="block w-full" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.src} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full opacity-70 mix-blend-screen [filter:sepia(1)_saturate(8)_hue-rotate(300deg)]" style={{ transform: "translateX(var(--split))" }} />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.src} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full opacity-70 mix-blend-screen [filter:sepia(1)_saturate(8)_hue-rotate(140deg)]" style={{ transform: "translateX(calc(var(--split) * -1))" }} />
-              </div>
-            ))}
+      <section ref={reel} aria-label="The app" className="relative h-[200svh] bg-ink">
+        <div className="sticky top-0 h-svh overflow-hidden">
+          <div key={scene} className={`reel-cut absolute inset-0 overflow-hidden ${shot.bg}`} style={{ animationDuration: "0.42s" }}>
+            <div className={`absolute inset-0 [perspective:1400px] [transform-style:preserve-3d] ${shot.cam}`} style={{ animationDuration: `${SCENE_MS}ms` }}>
+              {shot.render(images?.grid ?? null, images?.macro ?? null)}
+            </div>
           </div>
-          <div ref={macro} className="absolute inset-0 bg-[#0d0e10]" style={{ clipPath: "inset(100% 0 0 0)" }}>
-            {images && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={images.macro} alt="" aria-hidden className="h-full w-full object-cover" />
-            )}
+          <div aria-hidden className={`pointer-events-none absolute inset-x-[5vw] top-[110px] flex justify-between ${PIXEL} text-[10px] text-white mix-blend-difference`}>
+            <span>
+              <span className="animate-[lcd-blink_1s_steps(1)_infinite] text-[#ff3b30]">●</span> REC · CAM {String.fromCharCode(65 + scene)}
+            </span>
+            <span>
+              {String(scene + 1).padStart(2, "0")}/{String(scenes.length).padStart(2, "0")} {shot.name}
+            </span>
           </div>
         </div>
       </section>
