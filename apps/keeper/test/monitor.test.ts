@@ -2,7 +2,7 @@ import { activeGates, createDb, gateSymbol, monitorState, runMigrations } from "
 import { WAD } from "@levra/shared/math";
 import { and, eq, like } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { evaluate, oracleLimit, type Condition, type Finding, type Snapshot } from "../src/monitor/checks";
+import { evaluate, oracleLimit, retiredKey, type Condition, type Finding, type Snapshot } from "../src/monitor/checks";
 import { reconcile, rootDisk, type Notice } from "../src/monitor/job";
 import { maxAgeRule } from "../src/oracle/max-age";
 
@@ -53,6 +53,21 @@ function healthy(): Snapshot {
 }
 
 const active = (findings: Finding[]) => findings.filter((f): f is Condition => f.kind === "condition" && f.active).map((f) => f.key);
+
+describe("keys of close-only markets (D-121)", () => {
+  const stocks = new Set(["QQQ", "NVDA"]);
+  const markets = new Set(["0xnew"]);
+
+  it("retires the stock and depth checks of a stock or market no longer open", () => {
+    for (const key of ["oracle-age:HOOD", "session:BIL", "dex-deviation:HOOD", "gap-table:BIL", "depth:0xold"]) expect(retiredKey(key, stocks, markets), key).toBe(true);
+  });
+
+  it("keeps the checks of open stocks and markets, and every other key", () => {
+    for (const key of ["oracle-age:QQQ", "session:NVDA", "dex-deviation:QQQ", "gap-table:NVDA", "depth:0xnew", "utilization:0xold", "max-oracle-age:0xold", "balance:liquidator", "unhealthy:HOOD long:0xb", "gate:xstock-paused:HOOD"]) {
+      expect(retiredKey(key, stocks, markets), key).toBe(false);
+    }
+  });
+});
 
 describe("team monitor checks (08, one per row)", () => {
   it("raises nothing when all is well", () => {
@@ -259,6 +274,16 @@ describe.skipIf(!url)("team alerts sent once and resolved (needs TEST_DATABASE_U
     await reconcile(db, 143, [value("2100")], at(60), send);
     await reconcile(db, 143, [value("2700")], at(120), send);
     expect(sent).toEqual(["CHANGE: from 2100 to 2700"]);
+  });
+
+  it("resolves an open alert whose market became close-only, and leaves other missing keys alone", async () => {
+    await reconcile(db, 143, [cond("t-old", true), cond("t-stale-data", true)], at(0), send);
+    const retired = (key: string) => key === "t-old";
+    await reconcile(db, 143, [], at(60), send, retired);
+    await reconcile(db, 143, [], at(120), send, retired);
+    expect(sent).toEqual(["ALERT: t-old message", "ALERT: t-stale-data message", "RESOLVED: t-old message It is no longer checked: the market is close-only."]);
+    const rows = await db.select().from(monitorState).where(and(eq(monitorState.chainId, 143), like(monitorState.key, "t-%")));
+    expect(Object.fromEntries(rows.map((r) => [r.key, r.active]))).toEqual({ "t-old": false, "t-stale-data": true });
   });
 
   it("keeps each chain's alert state apart", async () => {
