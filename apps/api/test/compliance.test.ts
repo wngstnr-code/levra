@@ -107,6 +107,55 @@ describe("countries refused on one chain only (D-73)", () => {
   });
 });
 
+describe("region gate without a terms version (D-123)", () => {
+  const user = privateKeyToAccount(generatePrivateKey()).address;
+  const appOn = (chainId: number) =>
+    createApp({
+      logger: pino({ level: "silent" }),
+      // Reaching these means the gate let the request through.
+      reader: { client: {}, deployment: { chainId, markets: [] }, markets: async () => { throw new Error("past the gate"); } } as unknown as ChainReader,
+      swap: {} as SwapSource,
+      intents: { tokens: async () => { throw new Error("past the gate"); } } as unknown as IntentsSource,
+      // A database call would fail, so no terms lookup happens.
+      db: {} as never,
+      compliance: { countryHeader: "cf-ipcountry", blockedCountries: new Set(["US"]), blockedCountriesByChain: new Map([[8453, new Set(["GB"])]]) },
+    });
+  const post = (app: ReturnType<typeof createApp>, path: string, body: unknown, country: string | null) =>
+    app.request(path, { method: "POST", headers: { "content-type": "application/json", ...(country ? { "cf-ipcountry": country } : {}) }, body: JSON.stringify(body) });
+  const errorCode = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
+  const open = { user, symbol: "QQQ", side: "long", marginRaw: "1000000", leverageE2: 150, slippageBps: 100 };
+  const deposit = { recipient: user, originChain: "base", originToken: "x", amountRaw: "5000000", refundAddress: user, includeGas: false };
+  const gateCodes = ["REGION_BLOCKED", "TERMS_NOT_ACCEPTED"];
+
+  it("refuses opening and depositing from a blocked country, and from a request with no country", async () => {
+    const base = appOn(8453);
+    for (const country of ["US", "GB", null]) {
+      const res = await post(base, "/v1/quote/open", open, country);
+      expect(res.status).toBe(403);
+      expect(await errorCode(res)).toBe("REGION_BLOCKED");
+    }
+    expect(await errorCode(await post(appOn(143), "/v1/quote/open", open, "US"))).toBe("REGION_BLOCKED");
+    expect(await errorCode(await post(appOn(143), "/v1/deposit/quote", deposit, "US"))).toBe("REGION_BLOCKED");
+  });
+
+  it("lets an allowed country through without asking for terms", async () => {
+    expect(gateCodes).not.toContain(await errorCode(await post(appOn(8453), "/v1/quote/open", open, "ID")));
+    expect(gateCodes).not.toContain(await errorCode(await post(appOn(143), "/v1/quote/open", open, "GB")));
+    expect(gateCodes).not.toContain(await errorCode(await post(appOn(143), "/v1/deposit/quote", deposit, "ID")));
+  });
+
+  it("never gates closing, also from a blocked country", async () => {
+    const close = await post(appOn(8453), "/v1/quote/close", { user, marketId: `0x${"ab".repeat(32)}`, fractionWad: "1000000000000000000", slippageBps: 100 }, "US");
+    expect(gateCodes).not.toContain(await errorCode(close));
+  });
+
+  it("keeps the eligibility and terms routes off", async () => {
+    const app = appOn(143);
+    expect((await app.request("/v1/eligibility", { headers: { "cf-ipcountry": "ID" } })).status).toBe(404);
+    expect((await post(app, "/v1/terms/accept", { address: user, termsVersion: "v1", signature: "0x00" }, "ID")).status).toBe(404);
+  });
+});
+
 describe("country lists", () => {
   it("reads codes in any case and refuses anything that is not two letters", () => {
     expect([...countryList("X", " us, gb ,")]).toEqual(["US", "GB"]);

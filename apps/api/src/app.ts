@@ -165,7 +165,9 @@ export function createApp({ logger, reader, otherChains = [], otherSwaps = new M
   if (reader) {
     // The routes without a chain ID serve the main reader's chain (Monad) until the web app has moved (BE-70).
     app.route("/", chainApps.get(reader.deployment.chainId)!);
-    if (db && compliance && complianceOpts) app.route("/", complianceRoutes(db, reader.client, compliance, complianceOpts));
+    // Without a terms version the region still gates opening and depositing, but these routes stay off (D-123).
+    const termsVersion = complianceOpts?.termsVersion;
+    if (db && compliance && complianceOpts && termsVersion) app.route("/", complianceRoutes(db, reader.client, compliance, { ...complianceOpts, termsVersion }));
     if (db) app.route("/", statusRoutes([reader, ...otherChains], db, version));
     if (db && auth) {
       app.route("/", authRoutes(new Map(live.map((r) => [r.deployment.chainId, r.client])), db, { secret: auth.secret, domains: auth.domains }));
