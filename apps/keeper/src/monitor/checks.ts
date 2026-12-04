@@ -111,6 +111,21 @@ export function evaluateControls(controls: NonNullable<Snapshot["controls"]>): F
   }));
 }
 
+/** Checks that run only for stocks with a market to open on; a close-only market's stock is not checked (D-121). */
+const OPEN_STOCK_PREFIXES = ["oracle-age:", "session:", "dex-deviation:", "gap-table:"];
+
+/**
+ * Whether a key belongs to a stock or a depth check this run no longer makes, because its market became close-only.
+ * Such a key never comes back by itself, so an open alert on it would stay open and mute the check if the market
+ * opens again.
+ */
+export function retiredKey(key: string, openStocks: ReadonlySet<string>, openMarketIds: ReadonlySet<string>): boolean {
+  const prefix = OPEN_STOCK_PREFIXES.find((p) => key.startsWith(p));
+  if (prefix) return !openStocks.has(key.slice(prefix.length));
+  if (key.startsWith("depth:")) return !openMarketIds.has(key.slice("depth:".length));
+  return false;
+}
+
 export function evaluate(s: Snapshot, self: KeeperName = "monitor"): Finding[] {
   const out: Finding[] = [];
   const open = !s.scheduleClosed;
