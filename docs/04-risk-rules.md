@@ -437,7 +437,7 @@ Initial proposals made on 2 December 2026 for the new Monad markets on Chainlink
 | wNVDAx | 62.5% | 12.7% | 58% | 50% | -14.2% / +4.6% | $2,500 | 200 |
 | wTSLAx | 62.5% | 12.7% | 58% | 52% | -10.8% / +12.0% | $2,500 | 200 |
 
-Oracle ages, price bounds and `nextCloseAt` as in "X Layer limits", until BE-103 records the Monad feeds' weekend and holiday stop. Supply caps of the USDC vault are set in SC-90 with the seed amount. The old Anchored markets are disabled for opening (D-121); their limits in "Limits per stock" stay for closes and liquidations.
+Oracle ages, price bounds and `nextCloseAt` as in "X Layer limits": the Monad feeds stop and reopen on the same weekend, holiday and early close rule (05, verified on 4 December 2026, BE-103). Supply caps of the USDC vault are set in SC-90 with the seed amount. The old Anchored markets are disabled for opening (D-121); their limits in "Limits per stock" stay for closes and liquidations.
 
 ## Requirements for adding a new stock
 
