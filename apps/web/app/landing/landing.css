@@ -152,7 +152,7 @@
   animation-name: reel-cyan;
 }
 @keyframes reel-cut {
-  0% { clip-path: inset(0 0 62% 0); transform: translateX(-4%); filter: brightness(1.8); }
+  0% { clip-path: inset(0 0 62% 0); transform: translateX(-4%); filter: brightness(1.15) contrast(1.1); }
   15% { clip-path: inset(30% 0 20% 0); transform: translateX(3%); }
   30% { clip-path: inset(0 0 0 0); transform: translateX(-2%) skewX(-3deg); }
   45% { clip-path: inset(48% 0 0 0); transform: translateX(1%); filter: none; }
