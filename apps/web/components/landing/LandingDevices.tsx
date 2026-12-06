@@ -28,8 +28,22 @@ export function LandingDevices() {
   const lastBlob = useRef({ x: 0, y: 0, r: 0, h: 0 });
   const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
-  // One live device for the whole grid, made on first hover.
+  // One live device for the whole grid, made on first hover. If the browser drops its WebGL context (too many on
+  // the page), the card falls back to its still image and a fresh canvas is made for the next hover.
+  const [canvasKey, setCanvasKey] = useState(0);
   useEffect(() => () => live.current?.destroy(), []);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      live.current = null;
+      setBox(null);
+      setCanvasKey((k) => k + 1);
+    };
+    el.addEventListener("webglcontextlost", onLost);
+    return () => el.removeEventListener("webglcontextlost", onLost);
+  }, [canvasKey]);
 
   // The liquid: five drops stacked into a tall capsule behind the card. Each follows its own point on a spring and
   // wobbles a little, and the goo filter melts them into one body, so moving between cards pours it across.
@@ -127,7 +141,7 @@ export function LandingDevices() {
               onPointerEnter={(e) => enter(i, e.currentTarget)}
               onFocus={(e) => enter(i, e.currentTarget)}
               onBlur={leave}
-              className={`group flex flex-col items-stretch transition-[opacity,filter] duration-300 [@media(hover:hover)]:opacity-45 [@media(hover:hover)]:saturate-50 ${on ? "[@media(hover:hover)]:opacity-100 [@media(hover:hover)]:saturate-100" : ""} ${dim ? "[@media(hover:hover)]:opacity-30" : ""} ${POINTER}`}
+              className={`group flex flex-col items-stretch outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink transition-[opacity,filter] duration-300 [@media(hover:hover)]:opacity-45 [@media(hover:hover)]:saturate-50 ${on ? "[@media(hover:hover)]:opacity-100 [@media(hover:hover)]:saturate-100" : ""} ${dim ? "[@media(hover:hover)]:opacity-30" : ""} ${POINTER}`}
             >
               <span data-pic className="relative block aspect-[7/8]">
                 {images ? (
@@ -157,6 +171,7 @@ export function LandingDevices() {
         })}
       </div>
       <canvas
+        key={canvasKey}
         ref={canvas}
         aria-hidden
         className={`pointer-events-none absolute ${box ? "opacity-100" : "opacity-0"}`}
