@@ -125,21 +125,6 @@
   }
 }
 
-/* How it works: each row prints in once it enters the screen. */
-.step-row {
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.7s steps(12);
-}
-.step-row[data-on] {
-  clip-path: inset(0 0 0 0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .step-row {
-    clip-path: none;
-    transition: none;
-  }
-}
-
 /* The reel: each scene enters with a short RGB tear, like a cut in a video, then its camera moves. */
 .reel-cut {
   animation: reel-cut 0.42s steps(1) both;
@@ -189,4 +174,50 @@
 @media (prefers-reduced-motion: reduce) {
   .reel-cut, .reel-cut *, [class*="cam-"], .fan-card { animation: none !important; }
   .fan-card { transform: translateX(-50%) rotate(var(--fan)); }
+}
+
+/* What is Levra: grey until the scroll reaches it, scrambled with an RGB split at the front, then ink. */
+.about-ch {
+  color: rgb(10 10 11 / 0.16);
+}
+.about-ch {
+  position: relative;
+}
+.about-ch[data-front] {
+  color: transparent;
+}
+.about-ch[data-front]::after {
+  content: attr(data-g);
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: #0a0a0b;
+  text-shadow: -0.04em 0 #ff2bd6, 0.04em 0 #00d0ff;
+  animation: about-shake 0.12s steps(2) infinite;
+}
+@keyframes about-shake {
+  0% { translate: -0.03em 0.02em; }
+  50% { translate: 0.03em -0.02em; }
+  100% { translate: -0.02em -0.01em; }
+}
+.about-ch[data-on] {
+  color: #0a0a0b;
+}
+.about-pic {
+  opacity: 0.18;
+  filter: grayscale(1);
+  transform: scale(0.7);
+  transition: opacity 0.2s, filter 0.2s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.about-pic[data-on] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  animation: about-pic-in 0.4s steps(1);
+}
+@keyframes about-pic-in {
+  0% { clip-path: inset(0 0 55% 0); translate: -0.08em 0; filter: drop-shadow(0.06em 0 #ff2bd6) drop-shadow(-0.06em 0 #00d0ff); }
+  25% { clip-path: inset(40% 0 0 0); translate: 0.08em 0; }
+  50% { clip-path: inset(0 0 20% 0); translate: -0.04em 0; filter: drop-shadow(0.04em 0 #ff2bd6) drop-shadow(-0.04em 0 #00d0ff); }
+  75%, 100% { clip-path: none; translate: 0 0; filter: none; }
 }
