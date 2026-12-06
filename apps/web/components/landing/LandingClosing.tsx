@@ -14,14 +14,11 @@ const links = [
   ["Contracts", "/monad/help#contracts"],
 ] as const;
 
-/** The close: the grid's capsule drips into black, a classic phone stands in the huge call to open the app. */
+/** The close: a classic phone stands in the huge call to open the app. */
 export function LandingClosing() {
   const images = useDeviceImages();
   return (
     <footer id="landing-footer" className="relative overflow-hidden bg-ink pb-[90px] text-lime max-md:pb-[120px]">
-      <svg aria-hidden viewBox="0 0 200 120" preserveAspectRatio="none" className="absolute top-0 left-1/2 h-[22vh] w-[26vw] -translate-x-1/2 max-md:hidden">
-        <path d="M0 0H200C200 40 130 50 112 92C108 102 104 118 100 120C96 118 92 102 88 92C70 50 0 40 0 0Z" fill="#a8b8ff" />
-      </svg>
       <Link href={appLink("/monad/markets")} target="_blank" rel="noopener noreferrer" className={`relative mx-auto block h-[78vh] min-h-[460px] ${POINTER}`} aria-label="Open the Levra app">
         <span className="absolute inset-x-0 top-[54%] -translate-y-1/2 text-center font-[family-name:var(--font-dm-sans)] text-[13.5vw] leading-[0.82] font-extrabold tracking-[-0.05em] uppercase max-md:top-[30%] max-md:text-[22vw]">
           Open <br className="md:hidden" />
