@@ -5,6 +5,9 @@ import { Geometry, Mesh, Plane, Program, Texture, Transform, type OGLRenderingCo
  * drawn on a small 2D canvas. No brand's design is copied: these are generic candybar, brick, flip and pager shapes.
  */
 
+/** The flip phone's resting hinge angle: opened a little past straight. */
+export const FLIP_OPEN = -0.28;
+
 export type DeviceKind = "candybar" | "brick" | "flip" | "pager";
 type RGB = [number, number, number];
 export type DeviceSpec = { kind: DeviceKind; body: string; keys: string; lcd: LcdTheme; /** Front shell colour, the body colour when left out. */ face?: string };
@@ -216,6 +219,8 @@ export type Device = {
   cells: [number, number];
   /** Pressable keys by name ("1" to "#", "dpad", "soft-l", "soft-r"): their group and the top centre in device units. */
   buttons: Record<string, { node: Transform; at: [number, number, number] }>;
+  /** The flip phone's hinge (rotation.x opens and closes it); absent on other kinds. */
+  hinge?: Transform;
 };
 
 /** A shared program plus the uniform values one mesh draws with. */
@@ -364,6 +369,7 @@ export function buildDevice(gl: OGLRenderingContext, spec: DeviceSpec): Device {
   };
 
   let extent: [number, number] = [layout.faces[0]!.h / 2, -layout.faces[0]!.h / 2];
+  let flipHinge: Transform | undefined;
   if (spec.kind === "flip") {
     const lower = new Transform();
     const upper = new Transform();
@@ -378,7 +384,8 @@ export function buildDevice(gl: OGLRenderingContext, spec: DeviceSpec): Device {
     face(upper, layout.faces[0]!);
     upper.position.set(0, half / 2, layout.faces[0]!.d / 2);
     // Opened a little past straight, like a flip phone resting open.
-    hinge.rotation.x = -0.28;
+    hinge.rotation.x = FLIP_OPEN;
+    flipHinge = hinge;
     add(root, roundedSlab(gl, 0.14, layout.faces[0]!.d * 1.6, layout.faces[0]!.d * 1.4, 0.05), dark, -0.24, 0, 0);
     add(root, roundedSlab(gl, 0.14, layout.faces[0]!.d * 1.6, layout.faces[0]!.d * 1.4, 0.05), dark, 0.24, 0, 0);
     extent = [half, -half];
@@ -396,6 +403,7 @@ export function buildDevice(gl: OGLRenderingContext, spec: DeviceSpec): Device {
     extent,
     cells,
     buttons,
+    hinge: flipHinge,
     setScreen(canvas) {
       texture.image = canvas;
       texture.needsUpdate = true;
