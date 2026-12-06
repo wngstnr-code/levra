@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LandingAbout } from "./LandingAbout";
 import { useDeviceImages } from "./useDeviceImages";
 
 const S = {
@@ -184,13 +185,7 @@ export function LandingStory() {
         </div>
       </section>
 
-      <section ref={about} aria-label="What is Levra" className="relative z-10 -mt-[45svh] origin-top-left bg-lime px-[5vw] pt-[9vh] pb-[16vh] text-ink will-change-transform">
-        <p className="font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.08em] uppercase">What is Levra</p>
-        <p className="mt-6 max-w-[1500px] font-[family-name:var(--font-dm-sans)] text-[4.6vw] leading-[0.98] font-extrabold tracking-[-0.03em] uppercase max-md:text-[8.4vw]">
-          <span className="inline-block w-[22vw] max-md:w-[10vw]" />
-          One margin account for tokenized stocks. Buy with leverage, profit when prices fall, or lend for interest, with funds from any chain. Your position stays in your own Morpho account.
-        </p>
-      </section>
+      <LandingAbout ref={about} />
     </>
   );
 }
