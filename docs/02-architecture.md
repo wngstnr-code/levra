@@ -187,7 +187,7 @@ One repo for everything (monorepo), managed with pnpm and Turborepo.
 ├── packages/
 │   ├── db/               Dharu. Postgres schema and migrations (Drizzle), used by api, indexer and keeper
 │   ├── kyber/            Dharu. KyberSwap client and the DEX mid price (D-36), used by api and keeper
-│   ├── intents/          Dharu. 1Click client for cross-chain transfers, replaced by CCTP and Across (D-50, BE-76)
+│   ├── intents/          Dharu. 1Click client for cross-chain transfers, replaced by CCTP and Relay (D-50, D-124, BE-76)
 │   └── shared/           Shared, each file has an owner
 │       ├── abis/         generated from contracts/, do not edit by hand
 │       ├── addresses.ts  addresses of external services and our contracts
