@@ -1,8 +1,18 @@
+"use client";
+
 import { cn } from "@/lib/cn";
+import { stockLogo } from "@/lib/logos";
+import { useChain } from "@/lib/useChain";
 import { stockTone, toneBg } from "@/lib/tones";
 
-/** A round mark for a stock, in its own pastel. On a pastel card it turns ink so it stays visible. */
+/** A round mark for a stock: its official xStocks logo where it is one, otherwise a letter in its own pastel. On a pastel card it turns ink so it stays visible. */
 export function TokenIcon({ symbol, size = 40, inverted = false, className }: { symbol: string; size?: number; inverted?: boolean; className?: string }) {
+  const logo = stockLogo(useChain(), symbol);
+  if (logo)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logo} alt="" aria-hidden width={size} height={size} className={cn("shrink-0 rounded-full", className)} style={{ width: size, height: size }} />
+    );
   return (
     <span
       aria-hidden
