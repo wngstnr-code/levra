@@ -2,7 +2,18 @@ import { account, historyQuery, historyResponse } from "./accounts";
 import { alertSettings, alertSettingsUpdate, telegramLinkResponse } from "./alerts";
 import { prepareRequest, prepareResponse, preparedResponse } from "./agent";
 import { authNonceResponse, siweRequest, siweResponse } from "./auth";
-import { bridgeChainsResponse, bridgeDepositRequest, bridgePlan, bridgeStatusQuery, bridgeStatusResponse, bridgeWithdrawRequest } from "./bridge";
+import {
+  bridgeChainsResponse,
+  bridgeDepositRequest,
+  bridgePlan,
+  bridgeStatusQuery,
+  bridgeStatusResponse,
+  bridgeWithdrawRequest,
+  tokenDepositPlan,
+  tokenDepositRequest,
+  tokenDepositStatusQuery,
+  tokenDepositStatusResponse,
+} from "./bridge";
 import { chainsResponse } from "./chains";
 import { configResponse } from "./config";
 import { eligibilityQuery, eligibilityResponse, termsAcceptRequest, termsAcceptResponse } from "./compliance";
@@ -78,6 +89,13 @@ export const endpoints = {
   bridgeDeposit: { method: "POST", path: "/v1/bridge/deposit", body: bridgeDepositRequest, response: bridgePlan },
   bridgeWithdraw: { method: "POST", path: "/v1/bridge/withdraw", body: bridgeWithdrawRequest, response: bridgePlan },
   bridgeStatus: { method: "GET", path: "/v1/bridge/status", query: bridgeStatusQuery, response: bridgeStatusResponse },
+  tokenDeposit: { method: "POST", path: "/v1/bridge/token/deposit", body: tokenDepositRequest, response: tokenDepositPlan },
+  tokenDepositStatus: {
+    method: "GET",
+    path: "/v1/bridge/token/status",
+    query: tokenDepositStatusQuery,
+    response: tokenDepositStatusResponse,
+  },
   agentPrepare: { method: "POST", path: "/v1/agent/prepare", body: prepareRequest, response: prepareResponse },
   prepared: { method: "GET", path: "/v1/prepared/:id", response: preparedResponse },
 
