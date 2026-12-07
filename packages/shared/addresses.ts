@@ -177,6 +177,16 @@ export const xlayerTapeout = {
   clockContainer: "0xd2738E919bCE30a7EF36b26f51c8297352a41Ed4",
 } as const satisfies { circuits: Record<string, number> } & Record<string, Address | Record<string, number>>;
 
+/**
+ * Relay's RelayDepository v2 (BE-106, D-124): the only contract a token deposit plan may approve or call, at the same
+ * address on every chain listed here (Relay's `/chains` API, read on 7 December 2026, 05). Deposits come from these
+ * chains only; a chain is added after its address is checked on that chain's explorer.
+ */
+export const relayDepository = {
+  address: "0x4cD00E387622C35bDDB9b4c962C136462338BC31",
+  originChainIds: [1, 10, 56, 130, 137, 143, 196, 480, 8453, 42161, 43114, 534352],
+} as const satisfies { address: Address; originChainIds: readonly number[] };
+
 export const externalByChain = { 143: external, 8453: baseExternal, 196: xlayerExternal } as const satisfies Record<
   ChainId,
   CommonExternal
