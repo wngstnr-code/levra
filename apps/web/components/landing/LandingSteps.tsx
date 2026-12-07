@@ -127,11 +127,12 @@ export function LandingSteps() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let s: JourneyScene | null = null;
     let io: IntersectionObserver | null = null;
+    let near: IntersectionObserver | null = null;
     let live = true;
     const gapYears = `${GAP_TABLE_SOURCE.from.slice(0, 4)}-${GAP_TABLE_SOURCE.to.slice(0, 4)}`;
-    // The signs are drawn with the pixel font, so wait for it.
-    document.fonts.ready.then(() => {
-      if (!live) return;
+    // Built when the section comes near, so the page load stays light. The signs use the pixel font, so wait for it.
+    const build = () => {
+      if (!live || s) return;
       s = new JourneyScene(el, { gapLine1: "FRI CLOSE > MON OPEN", gapLine2: `WORST NVDA ${gapYears}: ${worstNvda.replace("−", "-")}` }, still);
       scene.current = s;
       setThreeD(true);
@@ -139,13 +140,23 @@ export function LandingSteps() {
       window.dispatchEvent(new Event("scroll"));
       io = new IntersectionObserver(([e]) => (e?.isIntersecting && !still ? s?.play() : s?.pause()));
       if (section.current) io.observe(section.current);
-    });
+    };
+    near = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        near?.disconnect();
+        void document.fonts.ready.then(build);
+      },
+      { rootMargin: "150% 0px" },
+    );
+    if (section.current) near.observe(section.current);
     const onResize = () => s?.resize();
     window.addEventListener("resize", onResize);
     return () => {
       live = false;
       window.removeEventListener("resize", onResize);
       io?.disconnect();
+      near?.disconnect();
       s?.destroy();
       scene.current = null;
     };

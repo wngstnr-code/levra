@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Logo } from "../brand/Logo";
+import { onIntroDone } from "./IntroLoader";
 import { LcdButton } from "./LcdButton";
 import { appLink } from "./links";
 
@@ -47,11 +48,13 @@ export function LandingNav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Probes only while the page moves (and a moment after, for colour transitions), not on every idle frame.
   useEffect(() => {
     const nav = bar.current;
     if (!nav) return;
     let raf = 0;
-    const frame = () => {
+    let until = 0;
+    const probe = () => {
       nav.querySelectorAll<HTMLElement>("[data-probe]").forEach((el) => {
         const r = el.getBoundingClientRect();
         // The mark is the first square of the logo; everything else is probed at its centre.
@@ -63,10 +66,25 @@ export function LandingNav() {
       const line = nav.getBoundingClientRect().bottom + 1;
       const darkLine = [0.15, 0.5, 0.85].filter((f) => darkAt(window.innerWidth * f, line, nav)).length >= 2;
       nav.toggleAttribute("data-dark", darkLine);
-      raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const frame = (now: number) => {
+      probe();
+      raf = now < until ? requestAnimationFrame(frame) : 0;
+    };
+    const wake = () => {
+      until = performance.now() + 1000;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    wake();
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", wake);
+    const offIntro = onIntroDone(wake);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", wake);
+      offIntro();
+    };
   }, []);
 
   return (

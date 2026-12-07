@@ -18,13 +18,12 @@ export const deviceItems: DeviceItem[] = [
   { key: "agent", title: "AI agent", body: "An agent prepares the trade. You review it and sign in the app.", href: "/monad/help#agents", shot: { spec: { kind: "flip", body: "#f5a985", keys: "#16171b", lcd: LCD_GREEN }, screen: gridScreens.agent, pose: [0.1, 0.5, 0.07] } },
 ];
 
-/** Close-up for the showcase and the closing phone, from the same parts. */
+/** Close-up for the showcase, from the same parts. */
 const extraShots: DeviceShot[] = [
   { spec: { kind: "candybar", body: "#16171b", keys: "#d4ee8c", lcd: LCD_GREEN }, screen: gridScreens.long, pose: [0.55, -0.55, 0.45], fill: 2.4 },
-  { spec: { kind: "brick", body: "#16171b", keys: "#d4ee8c", lcd: LCD_GREEN }, screen: gridScreens.agent, pose: [0.05, -0.2, -0.12], fill: 0.95 },
 ];
 
-type Images = { grid: string[]; macro: string; closing: string };
+type Images = { grid: string[]; macro: string };
 let cache: Images | null = null;
 let pending: Promise<Images | null> | null = null;
 
@@ -40,8 +39,7 @@ export function useDeviceImages() {
         .then(async () => {
           const grid = await renderDevices(deviceItems.map((d) => d.shot), 560, 640);
           const [macro] = await renderDevices([extraShots[0]!], 1600, 1000);
-          const [closing] = await renderDevices([extraShots[1]!], 640, 900);
-          cache = { grid, macro: macro!, closing: closing! };
+          cache = { grid, macro: macro! };
           return cache as Images | null;
         })
         // Without WebGL the sections keep their text and leave the devices out.
