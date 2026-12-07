@@ -763,11 +763,11 @@ export const en = {
     how: "How Levra works",
     byChain: {
       monad: {
-        howBody: "Levra runs no exchange and no lending venue. Trades are routed through KyberSwap. Loans happen on Morpho, in a position that belongs to your wallet. Prices come from the Anchored oracle. Levra puts the steps together in one confirmation and never keeps your funds between transactions.",
+        howBody: "Levra runs no exchange and no lending venue. Trades are routed through KyberSwap. Loans happen on Morpho, in a position that belongs to your wallet. Prices come from Chainlink's xStocks feeds. Positions on the old Anchored markets can still be reduced and closed. Levra puts the steps together in one confirmation and never keeps your funds between transactions.",
         pillars: [
           { k: "Trades", t: "KyberSwap", b: "Routes across exchanges on Monad." },
           { k: "Loans", t: "Morpho", b: "In a position that belongs to your wallet." },
-          { k: "Prices", t: "Anchored oracle", b: "About 15 minutes behind the stock exchange." },
+          { k: "Prices", t: "Chainlink xStocks feeds", b: "Has paused from Friday evening to Sunday evening (US time) so far, like on X Layer." },
         ],
       },
       base: {
@@ -827,7 +827,7 @@ export const en = {
     contracts: "Contract addresses",
     contractsBody: "Every address comes from packages/shared, the same list the app uses. Check them on the explorer.",
     contractsDoc: "Contract addresses and roles on every chain",
-    names: { router: "MarginRouter", riskManager: "RiskManager", lens: "Lens", liquidator: "Liquidator", vault: "USDC vault", morpho: "Morpho", oracle: "Anchored oracle", feed: (s: string) => `Price feed, ${s}`, usdc: "USDC" },
+    names: { router: "MarginRouter", riskManager: "RiskManager", lens: "Lens", liquidator: "Liquidator", vault: "USDC vault", morpho: "Morpho", oracle: "Anchored oracle (old markets, close only)", feed: (s: string) => `Price feed, ${s}`, usdc: "USDC" },
     sessionOracle: (s: string, side: string) => `SessionOracle, ${s} ${side}`,
     info: (t: string) => `What is ${t}?`,
   },
