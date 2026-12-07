@@ -64,7 +64,6 @@ Add a row the day a blocker appears. Remove it when solved and note the fix in t
 
 | Date | Who is blocked | Waiting for whom | What is needed | Task |
 |---|---|---|---|---|
-| 7 December 2026 | Dharu (Relay token deposits live, BE-106) | Dharu | A Relay API key from dashboard.relay.link (self-serve), put straight into `secrets/api/RELAY_API_KEY` on the VPS, never in chat. The routes turn on by themselves once it is set | BE-106 |
 | 7 December 2026 | Dharu (merge of BE-106) | Wangsit, Nabil | Wangsit: review the `shared:` commit with `relayDepository` in `addresses.ts`, then SC-92 (check the depository on each origin chain's explorer). Nabil: review the 03 section "Deposits of other tokens through Relay" (D-124); FE-103 starts after the merge | BE-106, SC-92, FE-103 |
 | 24 November 2026 | Nabil (exit guide on DeWEB, FE-82) | All three | Access to X Layer DeWEB to upload the static `/exit` page (#177) | FE-82 |
 | 20 November 2026 | Wangsit (web app on `app.levra.finance`) | Nabil | Add `app.levra.finance` to the allowed domains of the WalletConnect (Reown) project if the app uses one, (no link in `apps/web` points at `levra-mon.vercel.app`, checked 22 November 2026) | FE |
@@ -326,6 +325,7 @@ One section per person. Add your lines only at the top of your own section, each
 
 Newest first.
 
+- 8 December 2026: BE-106 live. #249 and #250 merged and deployed (`1ae188d`), the Relay key is set on the VPS, so the Relay key blocker is removed. `tokenDeposit` is on for Monad, Base and X Layer, and three keyed quotes from Arbitrum passed `planDeposit` on production. Next: a real deposit of a few dollars (hashes here), then FE-103 and SC-92.
 - 7 December 2026: BE-106 built on `be/BE-106-relay-deposits` (D-124): Relay replaces Across for deposits of other tokens, on all three chains, since the Across key never came. The API pins Relay's depository (`relayDepository` in `packages/shared`) and decodes the approve and deposit calls itself, so the Across known issue on unpinned addresses (T-25) is closed by code and removed from Known issues. Six live Relay quotes passed the checks unchanged. Also checked the X Layer submission features live: API, clock and risk circuits, keepers and MCP all work; open quotes are blocked by `LOW_LIQUIDITY` (no seed) and opens through the MCP agent by the region gate (known issue, D-111). Next: the Relay key on the VPS, reviews by Wangsit and Nabil, merge, a real deposit.
 - 4 December 2026: BE-105 done. #237 merged and deployed (`2f3f360`); the monitor stored 35 control values on Monad and 35 on X Layer, and alerts on any change from now on. The change of 2 December is before this baseline, so it is recorded only in 05.
 - 3 December 2026 (night): BE-105 code in #237, on the ABIs from #236. The monitor watches 35 control values on Monad and 35 on X Layer (owner, pauser, proxy admin, implementation, proxy admin owners, sanctions list owner) and alerts once on a change. Fork test passes. Next: merge, deploy to the VPS, check both chains store their first values.
