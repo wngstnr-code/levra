@@ -69,11 +69,23 @@ export function endpointUrl(path: string, params: Record<string, string> = {}, q
 export async function api<N extends EndpointName>(name: N, opts: Options<N> = {}): Promise<ApiResponse<N>> {
   const ep = endpoints[name] as { method: string; path: string; response?: z.ZodType };
   const path = isChainScoped(name) ? chainScopedPath(ep.path, opts.chainId) : ep.path;
-  const url = endpointUrl(path, opts.params, opts.query);
+  return request(ep.method, endpointUrl(path, opts.params, opts.query), ep.response, opts) as Promise<ApiResponse<N>>;
+}
+
+/**
+ * One call to a path that is not in the shared endpoint list yet, validated against its shared schema. Used for the
+ * token deposit routes of BE-106 until they are added to `packages/shared/api/endpoints.ts`.
+ */
+export function apiPath<T extends z.ZodType>(method: "GET" | "POST", path: string, response: T, opts: { chainId?: number; query?: Options<EndpointName>["query"]; body?: unknown; signal?: AbortSignal } = {}): Promise<z.infer<T>> {
+  const scoped = opts.chainId === undefined ? path : chainScopedPath(path, opts.chainId);
+  return request(method, endpointUrl(scoped, {}, opts.query), response, { body: opts.body, signal: opts.signal }) as Promise<z.infer<T>>;
+}
+
+async function request(method: string, url: string, response: z.ZodType | undefined, opts: { body?: unknown; token?: string; signal?: AbortSignal }): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(url, {
-      method: ep.method,
+      method,
       headers: {
         ...(opts.body !== undefined ? { "content-type": "application/json" } : {}),
         ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
@@ -92,8 +104,8 @@ export async function api<N extends EndpointName>(name: N, opts: Options<N> = {}
     if (parsed.success) throw new ApiRequestError(parsed.data.error.code, parsed.data.error.message, res.status, retryAfter);
     throw new ApiRequestError("BAD_RESPONSE", `The service answered with status ${res.status}.`, res.status);
   }
-  if (!ep.response) return json as ApiResponse<N>;
-  const parsed = ep.response.safeParse(json);
+  if (!response) return json;
+  const parsed = response.safeParse(json);
   if (!parsed.success) throw new ApiRequestError("BAD_RESPONSE", "The service sent data in an unexpected shape.", res.status);
-  return parsed.data as ApiResponse<N>;
+  return parsed.data;
 }
