@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@levra/cctp": "workspace:*",
+    "@levra/relay": "workspace:*",
     "@levra/shared": "workspace:*",
     "@levra/tapeout": "workspace:*",
     "@privy-io/react-auth": "^3.48.1",
