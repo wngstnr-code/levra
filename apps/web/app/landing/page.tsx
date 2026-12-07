@@ -7,10 +7,12 @@ import { LandingRisks } from "@/components/landing/LandingRisks";
 import { LandingSteps } from "@/components/landing/LandingSteps";
 import { LandingStory } from "@/components/landing/LandingStory";
 import { PhoneHero } from "@/components/landing/PhoneHero";
+import { SmoothScroll } from "@/components/landing/SmoothScroll";
 
 export default function LandingPage() {
   return (
     <>
+      <SmoothScroll />
       <IntroLoader />
       <LandingNav />
       <main id="content">
