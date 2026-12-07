@@ -19,7 +19,7 @@ const rpcUrls: Record<ChainId, string | undefined> = {
 
 const viemDefaults: Record<ChainId, ViemChain> = { 143: monadDefaults, 8453: baseDefaults, 196: xLayerDefaults };
 
-/** How the hard limit price is read: the Anchored stock oracle on Monad, Chainlink style feeds elsewhere (D-49, D-56). */
+/** How the hard limit price is read for new positions: Chainlink style feeds on every chain (D-49, D-56, D-121). The old Anchored markets on Monad are close only. */
 export type PriceSource = "anchored" | "chainlink";
 
 export type WebChain = {
@@ -56,7 +56,7 @@ function build(id: ChainId, deployment: Deployment): WebChain {
     deployment,
     morpho: externalByChain[id].morpho,
     usdc: tokensByChain[id].USDC,
-    priceSource: id === 143 ? "anchored" : "chainlink",
+    priceSource: "chainlink",
     stocks: stocksByChain[id] as Record<string, AnyStock>,
     markets: listMarkets(deployment),
   };
