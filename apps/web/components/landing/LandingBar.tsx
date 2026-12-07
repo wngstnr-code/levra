@@ -7,6 +7,8 @@ function Pill({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       className={`roll inline-flex h-7 items-center rounded-full border border-lime px-3.5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.08em] text-lime uppercase transition-colors duration-300 hover:bg-lime hover:text-ink ${POINTER}`}
     >
       {children}
