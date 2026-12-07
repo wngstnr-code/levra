@@ -265,7 +265,7 @@ Replaces Across (D-120): no Across key came after the form of 1 December 2026, s
 | Item | Value | Status |
 |---|---|---|
 | Base URL | `https://api.relay.link`: `POST /quote/v3`, `GET /intents/status/v3?requestId=` | From Relay's docs |
-| Key | `x-api-key` header. `/quote/v3` answers 401 without one; the status read works without. Self-serve: dashboard.relay.link, Apps, Create an App (no form, no wait) | 401 checked live. Key not created yet (Dharu) |
+| Key | `x-api-key` header. `/quote/v3` answers 401 without one; the status read works without. Self-serve: dashboard.relay.link, Apps, Create an App (no form, no wait) | 401 checked live. Key created by Dharu and set on the VPS on 8 December 2026 |
 | Older quote | `POST /quote` answers without a key, but is deprecated since 25 November 2026, slower from 9 January 2027 and retired on 23 February 2027. The code does not use it | From Relay's docs; keyless answer checked live |
 | Rate limits | 50 quotes a minute per app on the older `/quote`; `/quote/v3` not listed; more through the dashboard's support | From the docs, not measured |
 | Chains | Lists Monad (143), Base (8453) and X Layer (196) as destinations and origins, and most large EVM chains | Read from `GET /chains` |

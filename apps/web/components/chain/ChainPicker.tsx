@@ -6,6 +6,7 @@ import { useState } from "react";
 import { erc20Abi } from "viem";
 import { useReadContracts } from "wagmi";
 import { listedStocks, webChains, type WebChain } from "@/lib/chains";
+import { chainLogo } from "@/lib/logos";
 import { useLiveChains } from "@/lib/api/hooks";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
@@ -16,8 +17,10 @@ import { Sheet } from "../ui/Sheet";
 
 export const chainMark: Record<WebChain["slug"], string> = { monad: "bg-monad", base: "bg-chain-base", xlayer: "bg-xlayer" };
 
+/** The network's official logo (lib/logos.ts). */
 export function ChainMark({ chain, className }: { chain: Pick<WebChain, "slug">; className?: string }) {
-  return <span aria-hidden className={cn("inline-block shrink-0 rounded-[30%]", chainMark[chain.slug], className)} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={chainLogo[chain.slug]} alt="" aria-hidden className={cn("inline-block shrink-0 rounded-[30%] object-cover", className)} />;
 }
 
 /** The network button in the header. Every page and transaction follows the chosen network. */
