@@ -51,8 +51,11 @@ const otherChain = (id: number, self: CctpChain, what: string) => {
   return c;
 };
 
-/** `/v1/:chainId/bridge/...` (BE-85): CCTP V2 deposits into and withdrawals out of one Levra chain. */
-export function bridgeRoutes(chainId: number, fees: ReturnType<typeof irisFees>, compliance?: Compliance) {
+/**
+ * `/v1/:chainId/bridge/...` (BE-85): CCTP V2 deposits into and withdrawals out of one Levra chain. `tokenFrom` is where
+ * token deposits through Relay can come from (BE-106), or null while they are off.
+ */
+export function bridgeRoutes(chainId: number, fees: ReturnType<typeof irisFees>, compliance?: Compliance, tokenFrom: number[] | null = null) {
   const app = new Hono();
   const self = cctpChain(chainId);
   if (!self) return app;
@@ -60,6 +63,7 @@ export function bridgeRoutes(chainId: number, fees: ReturnType<typeof irisFees>,
   app.get("/v1/bridge/chains", (c) =>
     c.json({
       chains: cctpChains.filter((x) => x.chainId !== chainId).map((x) => ({ chainId: x.chainId, name: x.name, domain: x.domain, usdc: x.usdc, fast: x.fastSource })),
+      tokenDeposit: tokenFrom && { fromChainIds: tokenFrom },
     } satisfies BridgeChainsResponse),
   );
 

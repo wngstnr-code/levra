@@ -1,5 +1,5 @@
 {
-  "name": "@levra/across",
+  "name": "@levra/relay",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,6 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@levra/shared": "workspace:*",
     "viem": "^2.57.5",
     "zod": "^4.6.7"
   },

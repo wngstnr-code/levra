@@ -12,7 +12,7 @@ import { createLogger } from "./logger";
 import { dbEventStore } from "./positions/events";
 import { createIntents } from "@levra/intents";
 import { createIris } from "@levra/cctp";
-import { createAcross } from "@levra/across";
+import { createRelay, sharedRelayPin } from "@levra/relay";
 import { parsePatterns } from "./origins";
 import { countryList } from "./routes/compliance";
 
@@ -58,11 +58,11 @@ const regionLists = anyCountries || blockedRegions.size > 0;
 const compliance = env.TERMS_VERSION || regionLists ? { termsVersion: env.TERMS_VERSION, countryHeader: env.GEO_COUNTRY_HEADER, blockedCountries, blockedCountriesByChain, regionHeader: env.GEO_REGION_HEADER, blockedRegions } : undefined;
 if (!env.TERMS_VERSION) logger.warn(regionLists ? "terms routes off: TERMS_VERSION is not set; opening and depositing are checked by region only (D-123)" : "region and terms gate off: no TERMS_VERSION and no country or region list");
 const iris = createIris();
-const across = env.ACROSS_API_KEY ? createAcross({ apiKey: env.ACROSS_API_KEY }) : undefined;
-if (!across) logger.info("Across deposit routes off: ACROSS_API_KEY is not set");
+const tokenDeposits = env.RELAY_API_KEY ? { relay: createRelay({ apiKey: env.RELAY_API_KEY }), pin: sharedRelayPin() } : undefined;
+if (!tokenDeposits) logger.info("token deposit routes off: RELAY_API_KEY is not set");
 const agent = env.WEB_APP_URL ? { webAppUrl: env.WEB_APP_URL } : undefined;
 if (!agent) logger.info("agent routes off: WEB_APP_URL is not set");
-const app = createApp({ logger, reader, otherChains, otherSwaps, swap, events: dbEventStore(db, deployment.chainId), db, version: env.APP_VERSION, auth, intents, iris, agent, across, compliance, corsOrigins, rateLimit: { trustProxyHeader: env.TRUST_PROXY_HEADER } });
+const app = createApp({ logger, reader, otherChains, otherSwaps, swap, events: dbEventStore(db, deployment.chainId), db, version: env.APP_VERSION, auth, intents, iris, agent, tokenDeposits, compliance, corsOrigins, rateLimit: { trustProxyHeader: env.TRUST_PROXY_HEADER } });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   logger.info({ port: info.port, chainId: deployment.chainId, markets: deployment.markets.length, otherChains: otherChains.map((r) => r.deployment.chainId) }, "api listening");
