@@ -1,6 +1,7 @@
 "use client";
 
 import { useConnectWallet, useCreateWallet, useLoginWithEmail, useLoginWithPasskey, usePrivy } from "@privy-io/react-auth";
+import { ChainMark } from "./chain/ChainPicker";
 import { ChevronRight, Mail, ScanFace, Wallet } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useReconnect } from "wagmi";
@@ -111,7 +112,7 @@ function SignInSheet({ open, onClose, onReopen, trackLogin }: { open: boolean; o
         <EmailForm trackLogin={trackLogin} onDone={onClose} onBack={() => setEmailOpen(false)} />
       ) : (
         <div className="space-y-2">
-          <Option highlight icon={<span aria-hidden className="size-4 rounded-[4px] bg-chain-base" />} title={s.baseAccount} sub={s.baseAccountSub} onClick={run(() => login({ loginMethods: ["wallet"] }))} />
+          <Option highlight icon={<ChainMark chain={{ slug: "base" }} className="size-4 rounded-[4px] ring-1 ring-white/60" />} title={s.baseAccount} sub={s.baseAccountSub} onClick={run(() => login({ loginMethods: ["wallet"] }))} />
           <Option icon={<Mail size={18} aria-hidden />} title={s.email} sub={s.emailSub} onClick={() => setEmailOpen(true)} />
           <Option icon={<ScanFace size={18} aria-hidden />} title={s.passkey} sub={s.passkeySub} onClick={run(() => trackLogin(() => loginWithPasskey()))} />
           <Option icon={<Wallet size={18} aria-hidden />} title={s.wallet} sub={s.walletSub} onClick={run(() => login({ loginMethods: ["wallet"] }))} />
