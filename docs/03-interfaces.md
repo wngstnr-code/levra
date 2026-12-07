@@ -405,7 +405,7 @@ Status: proposed by Dharu on 20 November 2026 and built the same day as addition
 - Routes that depend on a chain take its ID as the first path part: `/v1/:chainId/...`, with `chainId` one of `143` (Monad), `8453` (Base) and `196` (X Layer), the IDs in `chains.ts` and the ones wagmi reports. The shapes inside are the same on every chain.
 - An ID outside that list answers 404 `NOT_FOUND`. A listed chain that this API does not serve yet (no deployment loaded, for example Base before SC-76) answers 404 `NOT_FOUND` with `details: { chainId, live: false }`, so the error code list stays the same. `GET /v1/chains` tells the web app which chains are live.
 - The routes without a chain ID stay as they are and serve Monad (143). They are aliases until the web app has moved (FE-70); removing them is a separate change, agreed first.
-- Chain routes: `config`, `session`, `markets`, `markets/:symbol`, `markets/:symbol/prices`, `stream`, `quote/open`, `quote/close`, `quote/collateral`, `accounts/:address`, `accounts/:address/history`, `earn`, `earn/:address`, `stats`, `bridge/chains`, `bridge/deposit`, `bridge/withdraw` (BE-85), `agent/prepare` (BE-77), and later `proofs`. The list is `chainRoutes` in `packages/shared/api/chains.ts`.
+- Chain routes: `config`, `session`, `markets`, `markets/:symbol`, `markets/:symbol/prices`, `stream`, `quote/open`, `quote/close`, `quote/collateral`, `accounts/:address`, `accounts/:address/history`, `earn`, `earn/:address`, `stats`, `bridge/chains`, `bridge/deposit`, `bridge/withdraw` (BE-85), `bridge/token/deposit` (BE-106), `agent/prepare` (BE-77), and later `proofs`. The list is `chainRoutes` in `packages/shared/api/chains.ts`.
 - Quotes (`quote/*`) on a chain answer only when the API has a swap provider for it: Monad now, Base with BE-72. Before that they answer 404 `NOT_FOUND`. The region and terms gate applies on every chain.
 - Global routes, no chain ID: `health`, `status`, `/status`, `chains`, `prepared/:id` (BE-77), `eligibility`, `terms/accept`, `auth/nonce`, `auth/siwe`, `alerts`, `alerts/telegram`, `deposit/tokens`, `deposit/quote`, `withdraw/quote`, `deposit/:id`. Terms, sign-in and alert settings belong to the wallet on every chain. Deposits and withdrawals go to and from Monad only until BE-76 (after the submissions); then the two quotes move under the chain path.
 - Sign-in: the SIWE message may name any chain this API serves (`live` in `/v1/chains`), the chain the wallet is on. The signature is checked on that chain, so a smart wallet deployed only there still signs in. The token is the same for every chain.
@@ -458,6 +458,8 @@ Every chain route (list above) also exists as `/v1/:chainId/<path>` (BE-70); the
 | POST | `/v1/:chainId/bridge/deposit` | Calls to sign on another chain that bring USDC here through CCTP (BE-85) | M7 |
 | POST | `/v1/:chainId/bridge/withdraw` | Calls to sign here that send USDC to another chain through CCTP (BE-85) | M7 |
 | GET | `/v1/bridge/status` | Where one CCTP burn is, by source chain and transaction hash (BE-85) | M7 |
+| POST | `/v1/:chainId/bridge/token/deposit` | Calls to sign on another chain that bring any token Relay takes here as USDC (BE-106) | M7 |
+| GET | `/v1/bridge/token/status` | Where one Relay deposit is, by request ID (BE-106) | M7 |
 | GET | `/v1/eligibility` | Allowed to use or not, based on region. Query: `address` (optional, adds `termsAccepted`), `chainId` (optional, adds that chain's own country list, D-73) | M5 |
 | POST | `/v1/terms/accept` | Records acceptance of the terms, with a wallet signature | M5 |
 | GET | `/v1/auth/nonce` | One-time nonce for the sign-in message | M3 |
@@ -721,7 +723,10 @@ Status: proposed by Dharu on 24 November 2026 and built the same day as addition
 
 ```ts
 type BridgeChain = { chainId: number; name: string; domain: number; usdc: Address; fast: boolean };
-type BridgeChainsResponse = { chains: BridgeChain[] };   // every CCTP chain except the one in the path
+type BridgeChainsResponse = {
+  chains: BridgeChain[];                                 // every CCTP chain except the one in the path
+  tokenDeposit?: { fromChainIds: number[] } | null;      // Relay token deposits (BE-106); null while off
+};
 type BridgeDepositRequest = { fromChainId: number; amountRaw: string; recipient: Address };
 type BridgeWithdrawRequest = { toChainId: number; amountRaw: string; user: Address; recipient: Address };
 type Call = { to: Address; data: Hex };
@@ -751,45 +756,45 @@ type BridgeStatusResponse = {
 };
 ```
 
-### Deposits of other tokens through Across (BE-76, D-120)
+### Deposits of other tokens through Relay (BE-106, D-124)
 
-Status: proposed by Dharu on 27 November 2026 and built as additions (06). Approach agreed by Nabil on 2 December 2026; he builds the app flow once the spender and deposit contracts below are verified and in `packages/shared`. Off until `ACROSS_API_KEY` is set on the API, so nothing changes for the web app before then. CCTP above stays the way for USDC to USDC; Across is for any other token Across takes (for example ETH or USDT on Arbitrum), delivered as USDC.
+Status: proposed by Dharu on 7 December 2026 and built as additions (06). It replaces the Across routes of D-120, which were never on (no Across key came) and had no app flow yet. Waits for Nabil's review (FE-103). Off until `RELAY_API_KEY` is set on the API: until then `tokenDeposit` in `bridge/chains` is null and the routes answer 404, so nothing changes for the web app. CCTP above stays the way for USDC to USDC; Relay is for any other token Relay takes (for example ETH or USDT on Arbitrum), delivered as USDC.
 
-- `POST /v1/:chainId/bridge/across/deposit` on Monad and Base only (Across does not list X Layer), plus the Monad alias without a chain ID. `GET /v1/bridge/across/status` without a chain ID.
-- The API asks Across for an approval-funded quote with an exact approval only, so the wallet never signs typed data and nothing is posted back to Across. Send, in order: `approveReset` when it is there, `approve` (always there for a token, null only for a native token; never skip it over an existing allowance), then `deposit` with `valueRaw` of native token. Across's deposit pulls everything the allowance lets it, and `approve` sets the allowance to exactly `amountRaw`, so the deposit can never take more than asked (Across docs, read on 27 November 2026). Before signing, switch the wallet to `fromChainId`. No Levra contract or key is involved and no funds pass through us.
-- Every quote is checked before the wallet sees it: the same input token, amount, depositor, output token (USDC on this chain) and recipient; the fee in that USDC when Across names its token; an approval of exactly that token and amount, after an optional reset to zero for the same spender; the deposit as the last step on `fromChainId`, with whole-byte call data and a native value only for a native token; at least 60 s left (initial proposal). Anything else answers 502 `UPSTREAM_ERROR`.
-- The deposit must have landed by `expiresAt` (Across's `originValidUntil`), or ask again. Across refusing the amount or token answers 400 `BAD_REQUEST` with Across's reason.
-- Not checked yet: that `spender` and the deposit's `to` are Across contracts. Across does not publish the addresses of its new quote flow; they are read from the first live quote and then held in `packages/shared` (Known issues in PROGRESS).
-- Polling `bridge/across/status` with `orderId`: `not_found` until Across sees the deposit (a few seconds, sometimes minutes), then Across's own `state`; stop when `terminal` is true. `description` is Across's sentence for the user.
+- `POST /v1/:chainId/bridge/token/deposit` on every live chain (Monad, Base and X Layer), plus the Monad alias without a chain ID. `GET /v1/bridge/token/status` without a chain ID.
+- `GET /v1/:chainId/bridge/chains` gains `tokenDeposit`: `{ fromChainIds }`, the chains a token can come from (`relayDepository.originChainIds` in `packages/shared`, without the chain in the path), or null while token deposits are off. The app shows "Other tokens" only when it is not null; on Monad the 1Click flow stays the fallback until then (BE-76).
+- The API asks Relay for a quote the wallet can run with plain transactions: no permit, no signature, no deposit address. Send, in order on `fromChainId`: `approveReset` only when the wallet's current allowance for `approve.spender` is above zero (tokens like USDT refuse a change between two non-zero allowances), `approve` (always there for a token, null only for the native token; never skip it over an existing allowance), then `deposit` with `valueRaw` of native token. Before signing, switch the wallet to `fromChainId`. No Levra contract or key is involved and no funds pass through us.
+- Every quote is checked before the wallet sees it: the same input token, amount, sender, output token (USDC on this chain) and recipient; a guaranteed amount above zero; only an `approve` step and a `deposit` step (a native token has only the deposit; when Relay leaves the approval out over an existing allowance, the API adds its own exact one), all on `fromChainId`; the approval is `approve(depository, amountRaw)` on the input token; the deposit goes to the depository pinned in `packages/shared` (`relayDepository`), and its own call data, decoded by the API, names this depositor, token and amount (`depositErc20`) or this depositor with a native value of `amountRaw` (`depositNative`). Anything else, including a swap step, answers 502 `UPSTREAM_ERROR`. An origin chain not in `fromChainIds` answers 400 `BAD_REQUEST`.
+- `expiresAt` is 30 s after the plan was served (initial proposal): ask again after it. Relay's fees are already taken out of `expectedReceivedRaw`. Relay refusing the amount or token answers 400 `BAD_REQUEST` with Relay's reason; a refused key answers 502.
+- If Relay cannot fill, it refunds the deposit to `depositor` on `fromChainId` (the API sets `refundTo` to the depositor). Gas for the refund comes out of it (Relay docs, read on 7 December 2026).
+- Polling `bridge/token/status` with `requestId`: Relay's own `state`, `waiting` until it sees the deposit, then `depositing`, `pending`, `submitted`, and `success` or `refund`. `failure` is not final (Relay retries or refunds) unless the refund failed too. Stop when `terminal` is true. `description` is Relay's reason on a failure.
 - Region and terms apply to `recipient` on the chain in the path. Counted as a quote for the rate limit, per wallet through `recipient`.
 
 ```ts
-// POST /v1/8453/bridge/across/deposit
-type AcrossDepositRequest = { fromChainId: number; inputToken: Address; amountRaw: string; depositor: Address; recipient: Address };
-type AcrossDepositPlan = {
-  orderId: string;              // for bridge/across/status
+// POST /v1/8453/bridge/token/deposit
+type TokenDepositRequest = { fromChainId: number; inputToken: Address; amountRaw: string; depositor: Address; recipient: Address };
+// inputToken is the zero address for the native token
+type TokenDepositPlan = {
+  requestId: Hex;               // 32 bytes, lowercase, for bridge/token/status
   fromChainId: number;
   toChainId: number;
   inputToken: Address;
   amountRaw: string;            // input token decimals
-  expectedReceivedRaw: string;  // USDC on toChainId
-  minReceivedRaw: string;       // the least Across guarantees
-  feeRaw: string;               // Across's whole fee, USDC on toChainId
-  expiresAt: number;            // unix ms, the deposit must have landed by then
+  expectedReceivedRaw: string;  // USDC on toChainId, after Relay's fees
+  minReceivedRaw: string;       // the least Relay guarantees
+  expiresAt: number;            // unix ms, ask again after it
   estimatedSeconds: number | null;
-  approveReset: Call | null;    // approve(spender, 0) first, for USDT-like tokens
-  approve: (Call & { token: Address; spender: Address }) | null; // null only for a native token
+  approveReset: Call | null;    // approve(spender, 0), only when the allowance is above zero now; null for native
+  approve: (Call & { token: Address; spender: Address }) | null; // null only for the native token
   deposit: Call & { valueRaw: string };
 };
-// GET /v1/bridge/across/status?orderId=0x...
-type AcrossStatusResponse = {
-  orderId: string;
-  state: string;                // "not_found", or Across's value, for example "completed"
+// GET /v1/bridge/token/status?requestId=0x...
+type TokenDepositStatusResponse = {
+  requestId: Hex;
+  state: string;                // Relay's value: "waiting", "pending", "success", "refund", "failure", ...
   terminal: boolean;
   description: string | null;
   depositTxHash: Hex | null;
   fillTxHash: Hex | null;
-  receivedRaw: string | null;   // USDC delivered
 };
 ```
 
@@ -1218,7 +1223,7 @@ Sign-in for alerts (`/v1/auth/siwe`): a standard EIP-4361 message built with vie
 |---|---|---|---|
 | `abis/*.ts` | ABIs of our contracts (`chainlinkSessionOracleAbi` included), Morpho (functions and events), the Anchored oracle, the Chainlink feed (`chainlinkFeedAbi`) and the Coinbase oracle registry (`coinbaseOracleRegistryAbi`), the liquidator, the MetaMorpho vault (`metaMorphoAbi`, with its ERC-4626 functions and events) and ERC-2612 permit (`erc20PermitAbi`), and the reads of a TapeOut processor (`tapeoutCircuitsAbi`: `eval`, `circuitInfo`, `netlist`, `ownerOf`; no Levra contract calls it, D-66). Reads of who controls an xStock (SC-91): `xStockAbi` has `owner()` and `pauser()`, `sanctionsListAbi` has `owner()`, and `proxyAdminAbi` has `owner()`. The router, risk manager and liquidator ABIs also carry the public reads that their interfaces leave out: `isKeeper`, `feeRecipient`, `calendarPoster`, `guardian`, `owner`, `pendingOwner`, and `swapTargets()` (router and liquidator) plus `isSwapTarget` (liquidator). The router and the liquidator take one to three swap targets in the constructor, fixed forever (D-79), each with a fixed spender, the address approved for the swap amount (D-88): the target itself unless the chain config gives `swapSpenders`, as for the OKX DEX approve contract on X Layer. `swapSpender(target)` reads it (zero for an address that is not a target). The Monad deployment has one target, KyberSwap. Plain ERC-20 comes from viem | Wangsit (generated by script) | BE, FE |
 | `chains.ts` | The supported chains (D-60): `chains` keyed by chain ID with `id`, `slug` (`monad`, `base`, `xlayer`), `name`, `nativeSymbol` and `explorer`; `ChainId`, `ChainSlug`, `DEFAULT_CHAIN_ID` (143, Monad, D-75), `chainIds`, `isChainId` and `chainBySlug`. X Layer (196) added in SC-80 | Wangsit | BE, FE |
-| `addresses.ts` | Addresses of external services per chain: `externalByChain[chainId]` and `tokensByChain[chainId]`. Every chain has the same core keys (Morpho core, IRM, `morphoVaultV2Factory`, `morphoPublicAllocator` for Vault V2, Permit2, Multicall3, Safe, Circle's CCTP V2 `cctpTokenMessengerV2`, `cctpMessageTransmitterV2` and `cctpTokenMinterV2`) next to its own (`morphoVaultFactory` for MetaMorpho on Monad and Base only, since X Layer has none; KyberSwap and Anchored on Monad; `xStocksSanctionsList` on Monad and X Layer, at one address; `wrappedOkb`, `okxDexRouter`, `okxDexApprove` and `uniswapSwapRouter02` on X Layer; the Coinbase oracle registry, the B20 policy registry and factory, `morphoMetaMorphoPublicAllocator`, `oneInchRouter`, `kyberRouter`, `aeroSwapRouter`, `aeroClFactory` and `aeroMetaQuoter` on Base, D-80). `xlayerTapeout` holds Levra's TapeOut processor on X Layer, its operator key and the circuit IDs (`wallStreetClock` 1, `risk77` 2, `risk62_5` 3; inputs and outputs in `packages/tapeout`). `teamSafe` is the team Safe, 2 of 3, at one address on all three chains (05), the only receiver of team-held assets such as the circuits (BE-84). `external`, `tokens` and `MONAD_CHAIN_ID` stay as the Monad entries, so existing imports keep working. Our own contracts come from the deployment file | Wangsit | BE, FE |
+| `addresses.ts` | Addresses of external services per chain: `externalByChain[chainId]` and `tokensByChain[chainId]`. Every chain has the same core keys (Morpho core, IRM, `morphoVaultV2Factory`, `morphoPublicAllocator` for Vault V2, Permit2, Multicall3, Safe, Circle's CCTP V2 `cctpTokenMessengerV2`, `cctpMessageTransmitterV2` and `cctpTokenMinterV2`) next to its own (`morphoVaultFactory` for MetaMorpho on Monad and Base only, since X Layer has none; KyberSwap and Anchored on Monad; `xStocksSanctionsList` on Monad and X Layer, at one address; `wrappedOkb`, `okxDexRouter`, `okxDexApprove` and `uniswapSwapRouter02` on X Layer; the Coinbase oracle registry, the B20 policy registry and factory, `morphoMetaMorphoPublicAllocator`, `oneInchRouter`, `kyberRouter`, `aeroSwapRouter`, `aeroClFactory` and `aeroMetaQuoter` on Base, D-80). `xlayerTapeout` holds Levra's TapeOut processor on X Layer, its operator key and the circuit IDs (`wallStreetClock` 1, `risk77` 2, `risk62_5` 3; inputs and outputs in `packages/tapeout`). `teamSafe` is the team Safe, 2 of 3, at one address on all three chains (05), the only receiver of team-held assets such as the circuits (BE-84). `relayDepository` is Relay's deposit contract, one address on every chain in its `originChainIds`, the only contract a token deposit plan may approve or call (BE-106, D-124). `external`, `tokens` and `MONAD_CHAIN_ID` stay as the Monad entries, so existing imports keep working. Our own contracts come from the deployment file | Wangsit | BE, FE |
 | `markets.ts` | The stock list per chain, `stocksByChain[chainId]`: Monad stocks carry the Anchored `priceId`; Base stocks (`baseStocks`) and X Layer stocks (`xlayerStocks`, the wrapped xStocks, 18 decimals) carry the Chainlink `priceFeed`. The same symbol can exist on two chains (QQQ on Monad and X Layer). `findStock(chainId, symbol)`. `listMarkets` and `findMarket` join a deployment's markets with the stocks of the deployment's own `chainId` and throw for an unknown chain or stock. `stocks`, `StockSymbol` and `isStockSymbol` stay as the Monad entries (the Anchored stocks). `monadChainlinkStocks` (D-121): the wrapped xStocks on Monad (QQQ, NVDA, SPY, TSLA) with their Chainlink `priceFeed`, the same symbols as some Anchored stocks. So `listMarkets` matches each market's stock by symbol and by its stock token (`collateralToken` for a long, `loanToken` for a short), and sets `closeOnly: true` on a market when a later market in the same deployment has the same symbol and side, or when its stock is from the chain's older list and the file already has markets from the newer list (all Anchored markets on Monad, HOOD and BIL included); `findMarket` returns the newest market for a symbol and side. `findStock` and `stocksByChain[143]` still return the Anchored stocks until BE-103 and FE-102 move to `listMarkets` | Wangsit | BE, FE |
 | `deployments.ts` | Schema of the deployment file and `parseDeployment`, the same on every chain (section 6). `deployments.node.ts` reads the file from disk for Node. `deployments.monad.ts` exports `monadDeployment`, the mainnet file bundled for the browser. `deployments.base.ts` follows with SC-76 | Wangsit | BE, FE |
 | `math.ts` | Formulas from 04: LTV, liquidation price, max leverage, gap scenarios | Dharu, reviewed by Wangsit | BE, FE |
@@ -1279,7 +1284,7 @@ Shared names. Each app has its own `.env.example`, which lists every variable it
 | `DATABASE_URL` | BE | Postgres |
 | `KYBER_CLIENT_ID` | BE | Client ID for the KyberSwap API |
 | `ONEINCH_API_KEY` | BE, research scripts | 1inch Business API key for the Swap API on Base (D-80). Secret: only in a local or hosted `.env`, never in the repo |
-| `ACROSS_API_KEY` | BE | Across API key (BE-76, D-120). The Across deposit routes are off without it. Secret |
+| `RELAY_API_KEY` | BE | Relay API key from dashboard.relay.link (BE-106, D-124). The token deposit routes are off without it. Secret |
 | `INTENTS_JWT` | BE | Aurora Intents 1Click partner token. Optional: without it the service adds its own 0.2% fee to every transfer |
 | `ORACLE_AGE_POSTER_KEY`, `CALENDAR_POSTER_KEY`, `PROTECTOR_KEY`, `LIQUIDATOR_KEY` | BE (keeper) | Keeper keys, one per role and chain (BE-55). Each role job runs only when its key is set |
 | `TAPEOUT_KEY` | BE (keeper, X Layer) | The key that holds Levra's TapeOut circuits (BE-82). In the X Layer keeper it sends the TapeSend receipts and alerts (BE-84); unset leaves them queued |

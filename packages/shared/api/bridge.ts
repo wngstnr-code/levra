@@ -18,8 +18,14 @@ export const bridgeChain = z.object({
 });
 export type BridgeChain = z.infer<typeof bridgeChain>;
 
-/** `GET /v1/:chainId/bridge/chains`: the chains USDC can come from and go to. */
-export const bridgeChainsResponse = z.object({ chains: z.array(bridgeChain) });
+/**
+ * `GET /v1/:chainId/bridge/chains`: the chains USDC can come from and go to. `tokenDeposit` lists the chains other tokens
+ * can come from through `bridge/token/deposit`, or is null while those deposits are off on this API (BE-106).
+ */
+export const bridgeChainsResponse = z.object({
+  chains: z.array(bridgeChain),
+  tokenDeposit: z.object({ fromChainIds: z.array(z.number().int().positive()) }).nullable().optional(),
+});
 export type BridgeChainsResponse = z.infer<typeof bridgeChainsResponse>;
 
 /** `POST /v1/:chainId/bridge/deposit`: USDC from `fromChainId` into `recipient` on this chain. Region and terms apply. */
@@ -75,68 +81,66 @@ export type BridgeStatusQuery = z.infer<typeof bridgeStatusQuery>;
 export const bridgeState = z.enum(["NOT_FOUND", "ATTESTING", "MINTING", "COMPLETE", "FAILED"]);
 export type BridgeState = z.infer<typeof bridgeState>;
 
+const requestId = z.string().regex(/^0x[0-9a-f]{64}$/);
+
 /**
- * `POST /v1/:chainId/bridge/across/deposit` (BE-76, D-120): any token Across takes on `fromChainId`, swapped and bridged
- * into USDC for `recipient` on this chain (Monad and Base). `depositor` is the wallet that signs on `fromChainId`.
- * `amountRaw` is in the input token's own decimals. Region and terms apply to `recipient`.
+ * `POST /v1/:chainId/bridge/token/deposit` (BE-106, D-124): a token from `fromChainId` (one of `tokenDeposit.fromChainIds`
+ * in `bridge/chains`), bridged and swapped into USDC for `recipient` on this chain, through Relay. `depositor` is the
+ * wallet that signs on `fromChainId`. `inputToken` is the zero address for the native token. `amountRaw` is in the input
+ * token's own decimals. Region and terms apply to `recipient`.
  */
-export const acrossDepositRequest = z.object({
+export const tokenDepositRequest = z.object({
   fromChainId: z.number().int().positive(),
   inputToken: address,
   amountRaw: rawAmount.refine((v) => v !== "0", "amountRaw must be above zero"),
   depositor: address,
   recipient: address,
 });
-export type AcrossDepositRequest = z.infer<typeof acrossDepositRequest>;
+export type TokenDepositRequest = z.infer<typeof tokenDepositRequest>;
 
 /**
- * What the wallet sends on `fromChainId`, in order: `approveReset` when given, `approve` when given, then `deposit` with
- * `valueRaw` of native token.
+ * What the wallet sends on `fromChainId`, in order: `approveReset` only when the wallet's allowance for `approve.spender`
+ * is above zero now (tokens like USDT refuse a change between two non-zero allowances), `approve` when given, then
+ * `deposit` with `valueRaw` of native token. If the deposit is not filled, Relay refunds `depositor` on `fromChainId`.
  */
-export const acrossDepositPlan = z.object({
-  /** Across's order ID; poll `GET /v1/bridge/across/status?orderId=` with it after the deposit. */
-  orderId: z.string(),
+export const tokenDepositPlan = z.object({
+  /** Poll `GET /v1/bridge/token/status?requestId=` with it after the deposit. */
+  requestId,
   fromChainId: z.number().int().positive(),
   toChainId: z.number().int().positive(),
   inputToken: address,
   amountRaw: rawAmount,
-  /** USDC on this chain: what Across expects to deliver, and the least it guarantees. */
+  /** USDC on this chain: what Relay expects to deliver, and the least it guarantees. Relay's fees are already taken. */
   expectedReceivedRaw: usdRaw,
   minReceivedRaw: usdRaw,
-  /** Across's whole fee, in USDC on this chain (refused when Across names another token for it). */
-  feeRaw: usdRaw,
-  /** Unix ms: the deposit must have landed by then, or ask again. At least a minute away when served. */
+  /** Unix ms: ask again after this, prices move (initial proposal: 30 seconds after it was served). */
   expiresAt: z.number().int().nonnegative(),
   estimatedSeconds: z.number().int().nonnegative().nullable(),
-  /** `approve(spender, 0)` first, for tokens like USDT that refuse a change between two non-zero allowances. */
+  /** Null for the native token. */
   approveReset: call.nullable(),
-  /**
-   * Null only for the native token. Send it even when an allowance exists: it sets the allowance to exactly `amountRaw`,
-   * and the deposit pulls everything the allowance lets it.
-   */
+  /** Null only for the native token. Send it even when an allowance exists: it sets the allowance to exactly `amountRaw`. */
   approve: call.extend({ token: address, spender: address }).nullable(),
   deposit: call.extend({ valueRaw: rawAmount }),
 });
-export type AcrossDepositPlan = z.infer<typeof acrossDepositPlan>;
+export type TokenDepositPlan = z.infer<typeof tokenDepositPlan>;
 
-export const acrossStatusQuery = z.object({ orderId: z.string().regex(/^[0-9A-Za-z_-]{1,128}$/) });
-export type AcrossStatusQuery = z.infer<typeof acrossStatusQuery>;
+export const tokenDepositStatusQuery = z.object({ requestId: z.string().regex(/^0x[0-9a-fA-F]{64}$/) });
+export type TokenDepositStatusQuery = z.infer<typeof tokenDepositStatusQuery>;
 
 /**
- * `GET /v1/bridge/across/status?orderId=`. `state` is Across's own value (for example `completed`), or `not_found` until
- * Across has seen the deposit: keep polling for a few minutes. Stop when `terminal` is true; `description` can be shown
- * as it is.
+ * `GET /v1/bridge/token/status?requestId=`. `state` is Relay's own value: `waiting` until it sees the deposit, then
+ * `depositing`, `pending`, `submitted`, and `success`, or `refund` (the deposit went back to the depositor on its own
+ * chain). `failure` is not final: Relay retries or refunds. Stop when `terminal` is true; `description` can be shown.
  */
-export const acrossStatusResponse = z.object({
-  orderId: z.string(),
+export const tokenDepositStatusResponse = z.object({
+  requestId,
   state: z.string(),
   terminal: z.boolean(),
   description: z.string().nullable(),
   depositTxHash: hex.nullable(),
   fillTxHash: hex.nullable(),
-  receivedRaw: usdRaw.nullable(),
 });
-export type AcrossStatusResponse = z.infer<typeof acrossStatusResponse>;
+export type TokenDepositStatusResponse = z.infer<typeof tokenDepositStatusResponse>;
 
 export const bridgeStatusResponse = z.object({
   state: bridgeState,

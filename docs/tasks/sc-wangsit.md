@@ -363,3 +363,12 @@ Move Monad from Anchored to Chainlink's xStocks feeds. SC-90, BE-103 and FE-102 
   - Do: `owner()` and `pauser()` in `IXStock`, `owner()` in `ISanctionsList`, a new `IProxyAdmin` with `owner()`, exported with `make abis`.
   - Done when: the ABIs are in `packages/shared/abis` on `main`.
   - Note (3 December 2026): every getter answers onchain for the wrapped xStocks and the xStocks under them, and for the sanctions list, on Monad and X Layer. Merged in #236.
+
+## T. Token deposits through Relay (D-124)
+
+Token deposits from other chains go through Relay's depository (BE-106, FE-103). Facts: 05, "Relay, quote API".
+
+- [ ] **SC-92 · Check the Relay depository pin**
+  - Needs: BE-106 (adds `relayDepository` to `addresses.ts` as its own `shared:` commit, for your review in that PR).
+  - Do: review `relayDepository` in `addresses.ts`; on the explorer of each chain in `originChainIds` (Ethereum, Optimism, BNB, Unichain, Polygon, Monad, X Layer, World Chain, Base, Arbitrum, Avalanche, Scroll) check that `0x4cD00E387622C35bDDB9b4c962C136462338BC31` has code, is Relay's depository and has `depositErc20(address,address,uint256,bytes32)` and `depositNative(address,bytes32)`. Drop any chain that fails. Note who can upgrade or pause it, if anyone.
+  - Done when: each chain left in `originChainIds` is checked, the result is in 05, and the PR with the pin is approved.

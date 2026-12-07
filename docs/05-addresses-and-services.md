@@ -258,21 +258,26 @@ Verified on 14 October 2026 (no funds moved): without a partner token every quot
 
 Still not verified (BE-05): a real deposit; whether a partner token removes the 0.2% fee; the feature that runs automatic steps when funds arrive.
 
-### Across, quote API (BE-76, D-120)
+### Relay, quote API (BE-106, D-124)
+
+Replaces Across (D-120): no Across key came after the form of 1 December 2026, so the Across code was removed. Read on 7 December 2026 from Relay's docs (`docs.relay.link`) and its live API.
 
 | Item | Value | Status |
 |---|---|---|
-| Base URL | `https://api.across.to`: `POST /v1/quotes`, `GET /v1/transfers/{orderId}` | From Across's docs, read on 27 November 2026 |
-| Key | `Authorization: Bearer <ACROSS_API_KEY>` on every call, from Across's form. Requested by Dharu | Not received yet |
-| Chains | Lists Monad and Base; not X Layer | Read on 25 November 2026 |
-| Cost | 10 USDC from Base to Monad: about $0.0013, filled at once | One quote on 25 November 2026, through the older `/swap/approval` |
-| Approval flow | With `capabilities` approve and send only, the quote ends with an `approve_token` (`id: "approval"`, maybe after an `approval-reset` to 0 for USDT-like tokens) and a `send_transaction` with `id: "prefunded-store"`, the deposit. Nothing is posted back | From the docs, not from a live quote |
-| Allowance | The deposit pulls everything the allowance lets it. The default approval is unlimited; `authorizationPolicy.approvalAmount: "exact"` asks for exactly the amount | From the docs |
-| Deadline | The deposit must land before `originValidUntil` | From the docs |
-| Contracts | The `spender` and the deposit's `to` are not in the docs for the new flow (`0x998d...e707` appears as the spender in their Arbitrum examples) | Not verified for `/v1/quotes` |
-| SpokePool, older flow | On 2 December 2026 the keyless `/swap/approval` quoted 50 USDC from Arbitrum into Monad (49.995 out) and into Base (49.992 out). Both had the spender and the transaction `to` equal to `0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A`, the Arbitrum SpokePool in Across's own list (`across-protocol/contracts`, `broadcast/deployed-addresses.md`). The same list gives the SpokePool on Base `0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64` and on Monad `0xd2ecb3afe598b746F8123CaE365a598DA831A449`, and `SpokePoolPeriphery` `0x4E9eF0a5fe749079Dd11e68AAd5d75FCcfaAf9Af` on both | Verified against Across's repo for the older flow. Whether `/v1/quotes` uses the same contracts is checked with the first keyed quote |
+| Base URL | `https://api.relay.link`: `POST /quote/v3`, `GET /intents/status/v3?requestId=` | From Relay's docs |
+| Key | `x-api-key` header. `/quote/v3` answers 401 without one; the status read works without. Self-serve: dashboard.relay.link, Apps, Create an App (no form, no wait) | 401 checked live. Key not created yet (Dharu) |
+| Older quote | `POST /quote` answers without a key, but is deprecated since 25 November 2026, slower from 9 January 2027 and retired on 23 February 2027. The code does not use it | From Relay's docs; keyless answer checked live |
+| Rate limits | 50 quotes a minute per app on the older `/quote`; `/quote/v3` not listed; more through the dashboard's support | From the docs, not measured |
+| Chains | Lists Monad (143), Base (8453) and X Layer (196) as destinations and origins, and most large EVM chains | Read from `GET /chains` |
+| Depository | `0x4cD00E387622C35bDDB9b4c962C136462338BC31` (`protocol.v2.depository`) on Ethereum, Optimism, BNB, Unichain, Polygon, Monad, X Layer, World Chain, Base, Arbitrum, Avalanche and Scroll, the 12 origin chains in `relayDepository` (`packages/shared`). Linea did not show this depository in the list read, so it is left out | Read from `GET /chains`. Not yet checked on each chain's explorer (SC-92) |
+| Deposit calls | `depositErc20(address depositor, address token, uint256 amount, bytes32 id)` (selector `0xe8017952`) and `depositNative(address depositor, bytes32 id)` (`0x49290c1c`) on the depository | The selectors match live quotes |
+| Approval | A token deposit starts with `approve(depository, amount)` for exactly the amount, on the token | Seen in a live quote (USDT on Arbitrum) |
+| Live quotes | 0.01 ETH from Arbitrum: 14.49 USDC on Monad, Base and X Layer, about 1 to 2 s. 20 USDT from Arbitrum into Monad: 19.965 out, at least 19.566. All six quotes (USDT and ETH into each Levra chain) passed `planDeposit` unchanged | Older `/quote`, read on 7 December 2026 |
+| Fees | $0.02 plus the fill gas; no platform fee for a plain bridge, 0.06% for a major swap, 0.15% for a minor one; taken out of the amount received | From the docs |
+| Refunds | A failed fill is refunded on the origin chain to `refundTo` (the depositor), less gas; if the gas is more than the amount, nothing comes back | From the docs |
+| Statuses | `waiting`, `depositing`, `pending`, `submitted`, `success`, `failure`, `refund`. Final: `success` and `refund`; `failure` retries or refunds | From the docs |
 
-The older `/swap/approval` endpoints answer without a key but are deprecated; Across's docs say not to build on them.
+Other Relay contracts on the same chains (not used by the plan, which allows only the depository): `approvalProxy` `0x5567954cd026cebfe486062cb75848e0f1c12e58` and `erc20Router` `0x0729e2a4716d9f7dd17858d5d504426d228697f7` (v3.2), `relayReceiver` `0xa5f565650890fba1824ee0f21ebbbf660a179934` (Monad `0xf17902d51fdff7bf50aacc78d6bb399baf88b479`, none on X Layer). Read from `GET /chains`.
 
 ## Numbers measured on 13 October 2026
 
