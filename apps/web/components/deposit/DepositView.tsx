@@ -28,6 +28,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { Switch } from "../ui/Switch";
 import { QrCode } from "./QrCode";
 import { BridgeForm } from "./BridgeForm";
+import { TokenDepositForm, useTokenDepositChains } from "./TokenDepositForm";
 import { TransferStatus } from "./TransferStatus";
 import { useChain } from "@/lib/useChain";
 import { useUserAddress } from "@/lib/useUserAddress";
@@ -46,8 +47,13 @@ export function DepositView() {
   const saved = useSavedTransfers(address);
   const gateStatus = useGate().status;
   const web = useChain();
-  /** 1Click (other tokens) serves Monad only until BE-76; USDC through Circle works on every chain. */
-  const hasOther = web.id === 143;
+  /**
+   * Other tokens: Relay on every chain once the API has it on (FE-103, D-124); until then 1Click on Monad only. USDC
+   * through Circle works on every chain. Withdrawals of other tokens stay on 1Click (Monad).
+   */
+  const relayFrom = useTokenDepositChains();
+  const relay = relayFrom !== null && tab === "deposit";
+  const hasOther = relay || web.id === 143;
   const [method, setMethod] = useState<"usdc" | "other">("usdc");
   const useBridge = !hasOther || method === "usdc";
 
@@ -80,7 +86,9 @@ export function DepositView() {
                 ))}
               </div>
             )}
-            {useBridge ? (
+            {!useBridge && relay ? (
+              gateStatus === "blocked" ? <p className="text-sm">{m.gate.blockedBody}</p> : <TokenDepositForm key={web.id} user={address} fromChainIds={relayFrom} />
+            ) : useBridge ? (
               tab === "deposit" && gateStatus === "blocked" ? (
                 <p className="text-sm">{m.gate.blockedBody}</p>
               ) : (
